@@ -30,11 +30,11 @@ public class FakeRosterConfig
 	public static boolean BOTS_IN_DOMINATION = false;
 	
 	/** Default spot of the peaceful bots (Giran Castle Town) when their row has no peace_x/y/z. */
-	public static int PEACE_X = 83400;
-	public static int PEACE_Y = 147943;
-	public static int PEACE_Z = -3404;
+	public static int PEACE_X = 83464;
+	public static int PEACE_Y = 148616;
+	public static int PEACE_Z = -3400;
 	/** Peaceful bots stand at a random point inside this square around their spot. */
-	public static int PEACE_SPAWN_RADIUS = 250;
+	public static int PEACE_SPAWN_RADIUS = 1000;
 	
 	/** Centre of the PvP city (default: Gludin Village). */
 	public static int PVP_X = -82056;
