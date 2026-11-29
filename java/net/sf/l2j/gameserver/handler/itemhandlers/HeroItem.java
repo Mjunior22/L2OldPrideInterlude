@@ -1,5 +1,7 @@
 package net.sf.l2j.gameserver.handler.itemhandlers;
 
+import java.util.concurrent.TimeUnit;
+
 import net.sf.l2j.gameserver.handler.IItemHandler;
 import net.sf.l2j.gameserver.model.actor.Playable;
 import net.sf.l2j.gameserver.model.actor.instance.Player;
@@ -11,6 +13,9 @@ import net.sf.l2j.gameserver.network.serverpackets.SocialAction;
  */
 public class HeroItem implements IItemHandler
 {
+	/** Duration of the Hero status granted by this item. */
+	private static final int DURATION_DAYS = 7;
+	
 	@Override
 	public void useItem(Playable playable, ItemInstance item, boolean forceUse)
 	{
@@ -25,11 +30,11 @@ public class HeroItem implements IItemHandler
 			return;
 		}
 		
+		if (!activeChar.destroyItem("Consume", item, 1, activeChar, true))
+			return;
+		
 		activeChar.broadcastPacket(new SocialAction(activeChar, 16));
-		activeChar.giveHeroSkills();
-		activeChar.setFakeHero(true); 
-		activeChar.sendMessage("You are now a Hero. You are granted with Hero status and Hero skills.");
-		activeChar.broadcastUserInfo();
-		activeChar.destroyItem("Consume", item, 1, activeChar, true);
+		activeChar.startItemHero(TimeUnit.DAYS.toMillis(DURATION_DAYS));
+		activeChar.sendMessage("You are now a Hero for " + DURATION_DAYS + " days. You are granted with Hero status and Hero skills.");
 	}
 }

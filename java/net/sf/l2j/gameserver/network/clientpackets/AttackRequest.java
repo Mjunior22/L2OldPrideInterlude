@@ -85,7 +85,7 @@ public final class AttackRequest extends L2GameClientPacket
 			return;
 		}
 
-		if (target instanceof Player && !activeChar.isGM() && activeChar.getAppearance().getInvisible() && !((Player) target).getAppearance().getInvisible())
+		if (target instanceof Player && !activeChar.isGM() && activeChar.getAppearance().getInvisible() && !((Player) target).getAppearance().getInvisible() && !activeChar.hasSkillHide())
 		{
 			activeChar.sendPacket(SystemMessageId.TARGET_IS_INCORRECT);
 			activeChar.sendPacket(ActionFailed.STATIC_PACKET);

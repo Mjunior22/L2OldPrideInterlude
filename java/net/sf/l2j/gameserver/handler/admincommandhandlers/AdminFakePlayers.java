@@ -98,6 +98,21 @@ public class AdminFakePlayers implements IAdminCommandHandler
 					break;
 				}
 				
+				case "info":
+				{
+					final int slot = parseSlot(st);
+					final FakePlayer bot = slot < 1 ? null : roster.getActive(slot);
+					if (bot == null)
+					{
+						activeChar.sendMessage("Usage: //robot info <slot> (the bot must be in the world).");
+						break;
+					}
+					activeChar.sendMessage(bot.getName() + ": state=" + roster.getState(slot) + ", ai=" + (bot.getFakeAi() == null ? "NONE" : bot.getFakeAi().getClass().getSimpleName()) + ", busy=" + (bot.getFakeAi() != null && bot.getFakeAi().isBusyThinking()));
+					activeChar.sendMessage("  tvt=" + bot._inEventTvT + " team=" + bot._teamNameTvT + " (TvT started=" + events.oldpride.TvT._started + "), dm=" + bot._inEventDM + ", ktb=" + bot.isFakeKTBEvent());
+					activeChar.sendMessage("  target=" + (bot.getTarget() == null ? "none" : bot.getTarget().getName()) + ", intention=" + bot.getAI().getIntention() + ", moving=" + bot.isMoving() + ", paralyzed=" + bot.isParalyzed() + ", dead=" + bot.isDead() + ", peaceZone=" + bot.isInsideZone(net.sf.l2j.gameserver.model.zone.ZoneId.PEACE));
+					break;
+				}
+				
 				case "pvp":
 				{
 					final String arg = st.hasMoreTokens() ? st.nextToken().toLowerCase() : "";
@@ -117,7 +132,7 @@ public class AdminFakePlayers implements IAdminCommandHandler
 				}
 				
 				default:
-					activeChar.sendMessage("Usage: //robot [status|reload|spawn <slot>|despawn <slot|all>|pvp <start|stop>]");
+					activeChar.sendMessage("Usage: //robot [status|info <slot>|reload|spawn <slot>|despawn <slot|all>|pvp <start|stop>]");
 					break;
 			}
 		}

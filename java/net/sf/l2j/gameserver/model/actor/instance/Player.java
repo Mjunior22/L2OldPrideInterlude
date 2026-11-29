@@ -111,6 +111,7 @@ import net.sf.l2j.gameserver.model.enchant.AutoEnchantHolder;
 import net.sf.l2j.gameserver.model.entity.Castle;
 import net.sf.l2j.gameserver.model.entity.Duel;
 import net.sf.l2j.gameserver.model.entity.Duel.DuelState;
+import net.sf.l2j.gameserver.model.entity.Hero;
 import net.sf.l2j.gameserver.model.entity.Siege;
 import net.sf.l2j.gameserver.model.entity.Siege.SiegeSide;
 import net.sf.l2j.gameserver.model.group.CommandChannel;
@@ -3706,9 +3707,22 @@ public class Player extends Playable
 		clearRecentFakeDeath();
 	}
 	
+	/**
+	 * @return true if the player is hidden by a skill which ends on any action except movement (like Veil).
+	 */
+	public boolean hasSkillHide()
+	{
+		final L2Effect hide = getFirstEffect(L2EffectType.HIDE);
+		return hide != null && hide.getSkill().isRemovedOnAnyActionExceptMove();
+	}
+	
 	@Override
 	public void doCast(L2Skill skill)
 	{
+		// Physical attacks already end the hide on doAttack, offensive skills must end it too.
+		if (skill.isOffensive() && hasSkillHide())
+			stopEffects(L2EffectType.HIDE);
+		
 		super.doCast(skill);
 		clearRecentFakeDeath();
 	}
@@ -4022,7 +4036,7 @@ public class Player extends Playable
 					{
 						if (!isFakeHero()) // an actual hero from oly
 							removeHeroSkillsOnSubclasses(); // just remove skills if they're on a subclass and keep the hero
-						else // hero from killing streaks or hero from fos events
+						else if (!hasItemHero()) // hero from killing streaks or hero from fos events
 						{
 							setHero(false);
 							setFakeHero(false);
@@ -4614,6 +4628,7 @@ public class Player extends Playable
 		
 		storePetFood(_mountNpcId);
 		stopPunishTask(true);
+		stopItemHeroTask();
 		
 		AttackStanceTaskManager.getInstance().remove(this);
 		PvpFlagTaskManager.getInstance().remove(this);
@@ -4967,8 +4982,9 @@ public class Player extends Playable
 		if (isNoble())
 			setNoble(true, false);
 		
-		// Add Hero skills if hero.
-		if (isHero())
+		if (isFakeHero() && hasItemHero())
+			giveHeroSkills(); // Hero Item works on any class
+		else if (isHero())
 			setHero(true);
 		
 		// Add clan skills.
@@ -7803,7 +7819,7 @@ public class Player extends Playable
 			// Get Player
 			Player cha = target.getActingPlayer();
 			
-			if (!isGM() && getAppearance().getInvisible() && !cha.getAppearance().getInvisible())
+			if (!isGM() && getAppearance().getInvisible() && !cha.getAppearance().getInvisible() && !(skill.isOffensive() && hasSkillHide()))
 			{
 				sendPacket(SystemMessageId.TARGET_IS_INCORRECT);
 				sendPacket(ActionFailed.STATIC_PACKET);
@@ -12727,6 +12743,109 @@ public class Player extends Playable
 		
 	}
 	
+	private static final String ITEM_HERO_MEMO = "heroItemEndTime";
+	private ScheduledFuture<?> _itemHeroTask = null;
+	
+	/**
+	 * @return true if the Hero status bought through a Hero Item is still valid.
+	 */
+	public boolean hasItemHero()
+	{
+		return getMemos().getLong(ITEM_HERO_MEMO, 0) > System.currentTimeMillis();
+	}
+	
+	/**
+	 * Grant a timed Hero status. The expiration time is saved on database, so it survives logout and server restart.
+	 * @param duration in milliseconds.
+	 */
+	public void startItemHero(long duration)
+	{
+		getMemos().set(ITEM_HERO_MEMO, System.currentTimeMillis() + duration);
+		getMemos().storeMe(); // the item is already consumed, don't wait for the next character store
+		
+		applyItemHero(duration);
+	}
+	
+	/**
+	 * Called on enter world : restore the timed Hero status, or remove it if it expired while offline.
+	 */
+	public void restoreItemHero()
+	{
+		final long endTime = getMemos().getLong(ITEM_HERO_MEMO, 0);
+		if (endTime == 0)
+			return;
+		
+		final long remaining = endTime - System.currentTimeMillis();
+		if (remaining <= 0)
+		{
+			removeItemHeroMemo();
+			sendMessage("Your Hero status period has ended.");
+			return;
+		}
+		
+		applyItemHero(remaining);
+		sendMessage("Your Hero status ends on " + new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date(endTime)) + ".");
+	}
+	
+	private void applyItemHero(long remaining)
+	{
+		// A real (Olympiad) hero already has everything.
+		if (!Hero.getInstance().getHeroes().containsKey(getObjectId()))
+		{
+			giveHeroSkills();
+			setFakeHero(true); // no Hero weapons nor Hero monument privileges
+			sendSkillList();
+			broadcastUserInfo();
+		}
+		
+		stopItemHeroTask();
+		_itemHeroTask = ThreadPool.schedule(this::expireItemHero, remaining);
+	}
+	
+	private void expireItemHero()
+	{
+		if (!isOnline())
+			return;
+		
+		removeItemHeroMemo();
+		sendMessage("Your Hero status period has ended.");
+		
+		// Real heroes keep their status. A running killing streak hero removes it by itself when it ends.
+		if (!isFakeHero() || _tempHero)
+			return;
+		
+		setHero(false);
+		setFakeHero(false);
+		
+		// Remove Hero items (circlet), same as done on enter world for non heroes.
+		for (ItemInstance item : new ArrayList<>(getInventory().getItems()))
+		{
+			if (item.isHeroItem())
+				destroyItem("Removing Hero Item", item, this, false);
+		}
+		
+		broadcastUserInfo();
+	}
+	
+	/**
+	 * Forget the timed Hero status. Doesn't touch current skills.
+	 */
+	public void removeItemHeroMemo()
+	{
+		stopItemHeroTask();
+		getMemos().remove(ITEM_HERO_MEMO);
+		getMemos().storeMe();
+	}
+	
+	public void stopItemHeroTask()
+	{
+		if (_itemHeroTask != null)
+		{
+			_itemHeroTask.cancel(false);
+			_itemHeroTask = null;
+		}
+	}
+	
 	public ScheduledFuture<?> _removeTempHeroTask = null;
 	
 	public void stopTempHeroTask()
@@ -12769,7 +12888,7 @@ public class Player extends Playable
 							{
 								noob.removeHeroSkillsOnSubclasses(); // just remove skills if they're on a subclass and keep the hero
 							}
-							else // hero from killing streaks or hero from fos events
+							else if (!noob.hasItemHero()) // hero from killing streaks or hero from fos events
 							{
 								noob.setHero(false);
 								noob.setFakeHero(false);

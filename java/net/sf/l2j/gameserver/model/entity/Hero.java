@@ -935,6 +935,7 @@ public class Hero implements IBypassHandler
 			clan.broadcastToOnlineMembers(sm);
 		}
 		
+		player.setFakeHero(false); // could be using a Hero Item
 		player.setHero(true);
 		player.broadcastPacket(new SocialAction(player.getObjectId(), 20016)); // Hero Animation
 		player.sendPacket(new UserInfo(player));

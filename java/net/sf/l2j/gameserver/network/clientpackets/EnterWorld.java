@@ -162,6 +162,9 @@ public class EnterWorld extends L2GameClientPacket
 			activeChar._previousMonthOlympiadGamesPlayed = Olympiad.getInstance().getLastNobleOlympiadGamesPlayed(activeChar.getObjectId());
 		}
 		
+		// Restore timed Hero status given by Hero Item. Must run before the Hero items check below.
+		activeChar.restoreItemHero();
+		
 		// Clan checks.
 		final Clan clan = activeChar.getClan();
 		if (clan != null)

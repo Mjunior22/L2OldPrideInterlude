@@ -50,7 +50,7 @@ public class SpectralDancerAI extends CombatAI
 	protected List<OffensiveSpell> getOffensiveSpells()
 	{
 		List<OffensiveSpell> _offensiveSpells = new ArrayList<>();
-		_offensiveSpells.add(new OffensiveSpell(122, 1));
+		_offensiveSpells.add(new OffensiveSpell(1, 1));
 		_offensiveSpells.add(new OffensiveSpell(223, 2));
 		_offensiveSpells.add(new OffensiveSpell(84, 3));
 		return _offensiveSpells; 

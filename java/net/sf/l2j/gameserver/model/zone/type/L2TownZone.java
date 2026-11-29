@@ -160,6 +160,8 @@ public class L2TownZone extends L2SpawnZone
 				character.getActingPlayer().setIsInGludin(false);
 				PvpFlagTaskManager.getInstance().add((Player) character, Config.PVP_NORMAL_TIME);
 				character.getActingPlayer().sendMessage("You have left Gludin Village.");
+				// Must be sent after leaving the Gludin state, so name and weapon glow are shown again.
+				character.getActingPlayer().broadcastUserInfo();
 			}
 		}
 	}

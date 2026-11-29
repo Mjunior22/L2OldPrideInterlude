@@ -20,7 +20,7 @@ public class AdminOlympiad implements IAdminCommandHandler
 		"admin_sethero",
 		"admin_setnoble"
 	};
-
+	
 	@Override
 	public boolean useAdminCommand(String command, Player activeChar)
 	{
@@ -36,8 +36,13 @@ public class AdminOlympiad implements IAdminCommandHandler
 				target = (Player) activeChar.getTarget();
 			else
 				target = activeChar;
-
+			
 			target.setHero(!target.isHero());
+			if (!target.isHero())
+			{
+				target.setFakeHero(false);
+				target.removeItemHeroMemo(); // otherwise a Hero Item status would come back on relog
+			}
 			target.broadcastUserInfo();
 			activeChar.sendMessage("You have modified " + target.getName() + "'s hero status.");
 		}
@@ -48,14 +53,14 @@ public class AdminOlympiad implements IAdminCommandHandler
 				target = (Player) activeChar.getTarget();
 			else
 				target = activeChar;
-
+			
 			target.setNoble(!target.isNoble(), true);
 			activeChar.sendMessage("You have modified " + target.getName() + "'s noble status.");
 		}
-
+		
 		return true;
 	}
-
+	
 	@Override
 	public String[] getAdminCommandList()
 	{

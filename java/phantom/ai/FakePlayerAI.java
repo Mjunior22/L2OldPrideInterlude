@@ -233,18 +233,6 @@ public abstract class FakePlayerAI
 		
 		if (_fakePlayer.isFakePvp() || _fakePlayer.isFakeEvent() || _fakePlayer.isTour())
 		{
-			// if (TvTConfig.TVT_EVENT_ENABLED)
-			// {
-			// byte TvTplayerTeamId = TvTEvent.getParticipantTeamId(_fakePlayer.getObjectId());
-			// byte TvTtargetedPlayerTeamId = TvTEvent.getParticipantTeamId(target.getObjectId());
-			//
-			// if (TvTplayerTeamId == 0 && TvTtargetedPlayerTeamId == 0)
-			// return false;
-			//
-			// if (TvTplayerTeamId == 1 && TvTtargetedPlayerTeamId == 1)
-			// return false;
-			// }
-			//
 			if (Config.CTF_EVENT_ENABLED && _fakePlayer._inEventCTF && target._inEventCTF)
 			{
 				if (_fakePlayer == null)

@@ -257,7 +257,7 @@ public class CharInfo extends L2GameServerPacket
 		
 		writeD(_activeChar.getMaxCp());
 		writeD((int) _activeChar.getCurrentCp());
-		writeC(olympiad && !_activeChar.isDisguised() || _activeChar.isMounted() ? 0 : _activeChar.getEnchantEffect());
+		writeC(olympiad && !_activeChar.isDisguised() || _activeChar.isMounted() || _activeChar.isInGludin() ? 0 : _activeChar.getEnchantEffect()); // no enchant glow in Gludin
 		
 		if (_activeChar.getTeam() == 1 || (Config.PLAYER_SPAWN_PROTECTION > 0 && _activeChar.isSpawnProtected()))
 			writeC(0x01); // team circle around feet 1= Blue, 2 = red

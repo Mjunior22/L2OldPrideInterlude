@@ -367,7 +367,7 @@ public class KTBEvent
 			setState(EventState.INACTIVE);
 			
 			// Cleanup of participants
-			_ktbPlayer.clear();
+			releaseParticipants();
 			KillTheBossAI.unspawnPhantoms();
 			
 			// Unspawn the event NPC
@@ -529,10 +529,24 @@ public class KTBEvent
 		KillTheBossAI.unspawnPhantoms();
 		
 		// Cleanup list
-		_ktbPlayer = new HashMap<>();
+		releaseParticipants();
 		
 		// Set state INACTIVE
 		setState(EventState.INACTIVE);
+	}
+	
+	/**
+	 * Takes every participant out of the event and clears the list. Without resetting the flag, players can't logout after the event is over.
+	 */
+	private static void releaseParticipants()
+	{
+		for (KTBPlayer ktbPlayer : _ktbPlayer.values())
+		{
+			if (ktbPlayer != null && ktbPlayer.getPlayer() != null)
+				ktbPlayer.getPlayer()._inEventKTB = false;
+		}
+		
+		_ktbPlayer = new HashMap<>();
 	}
 	
 	/**
