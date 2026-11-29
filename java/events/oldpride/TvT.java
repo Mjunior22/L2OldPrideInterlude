@@ -58,6 +58,7 @@ import net.sf.l2j.gameserver.network.serverpackets.TutorialCloseHtml;
 import net.sf.l2j.gameserver.skills.AbnormalEffect;
 import net.sf.l2j.util.CloseUtil;
 
+import phantom.FakePlayer;
 import phantom.FakePlayerConfig;
 import phantom.ai.event.TeamVsTeamAI;
 import events.dailytasks.DailyTaskManager;
@@ -741,8 +742,7 @@ public class TvT implements EventTask
 			
 			SpawnTable.getInstance().addNewSpawn(_npcSpawn, false);
 			
-			_npcSpawn.setRespawnState(true)
-			;
+			_npcSpawn.setRespawnState(true);
 			_npcSpawn.doSpawn(false);
 			_npcSpawn.getNpc().getStatus().setCurrentHp(999999999);
 			_npcSpawn.getNpc()._isEventMobTvT = true;
@@ -794,7 +794,7 @@ public class TvT implements EventTask
 		if (_doublePvPs)
 			Announcement.AnnounceEvents("Double PvPs During Event's Phase");
 		Announcement.AnnounceEvents("========================");
-
+		
 		return true;
 	}
 	
@@ -812,13 +812,15 @@ public class TvT implements EventTask
 		// Top up with phantoms (only if at least one real player registered), so they count for the minimum
 		if (FakePlayerConfig.ALLOW_FAKE_PLAYER_TVT)
 			TeamVsTeamAI.spawnPhantoms();
-
+		
 		if (Config.TVT_EVEN_TEAMS.equals("SHUFFLE") && checkMinPlayers(_playersShuffle.size()))
 		{
 			shuffleTeams();
 		}
 		else if (Config.TVT_EVEN_TEAMS.equals("SHUFFLE") && !checkMinPlayers(_playersShuffle.size()))
 		{
+			// The event will not run: give the phantoms back (they return to the PvP city).
+			TeamVsTeamAI.unspawnPhantoms();
 			Announcement.AnnounceEvents("TvT Not enough players . Min : " + _minPlayers + ", Reg : " + _playersShuffle.size());
 			TvTEventManager.getInstance().StartCalculationOfNextEventTime();
 			
@@ -1074,38 +1076,38 @@ public class TvT implements EventTask
 		}
 		
 		ThreadPool.schedule(new Runnable()
-	    {
-	        @Override
-	        public void run()
-	        {
-	            synchronized (_players)
-	            {
-	                // Garantir que todos os jogadores sejam removidos
-	                ArrayList<Player> playersToRemove = new ArrayList<>(_players);
-	                for (Player player : playersToRemove)
-	                {
-	                    if (player != null)
-	                    {
-	                        try
-	                        {
-	                            forceRemovePlayer(player);
-	                            if (player.isOnline())
-	                            {
-	                                player.teleToLocation((-82056 + Rnd.get(-250, 250)), (150856 + Rnd.get(-250, 250)), -3120, 0);
-	                                setPara(false);
-	                                DailyTaskManager.getInstance().updateTaskProgress(player, "EVENT", 1);
-	                            }
-	                        }
-	                        catch (Exception e)
-	                        {
-	                            _log.warning("Error processing player " + player.getName() + " in teleportFinish: " + e.getMessage());
-	                        }
-	                    }
-	                }
-	            }
-	            cleanTvT();
-	        }
-	    }, 10000);
+		{
+			@Override
+			public void run()
+			{
+				synchronized (_players)
+				{
+					// Garantir que todos os jogadores sejam removidos
+					ArrayList<Player> playersToRemove = new ArrayList<>(_players);
+					for (Player player : playersToRemove)
+					{
+						if (player != null)
+						{
+							try
+							{
+								forceRemovePlayer(player);
+								if (player.isOnline())
+								{
+									player.teleToLocation((-82056 + Rnd.get(-250, 250)), (150856 + Rnd.get(-250, 250)), -3120, 0);
+									setPara(false);
+									DailyTaskManager.getInstance().updateTaskProgress(player, "EVENT", 1);
+								}
+							}
+							catch (Exception e)
+							{
+								_log.warning("Error processing player " + player.getName() + " in teleportFinish: " + e.getMessage());
+							}
+						}
+					}
+				}
+				cleanTvT();
+			}
+		}, 10000);
 	}
 	
 	protected static class AutoEventTask implements Runnable
@@ -1442,7 +1444,7 @@ public class TvT implements EventTask
 		// ===============================================
 		// HWID CHECK - Prevent multiple characters per HWID
 		// ===============================================
-		if (Config.HWID_EVENTS_CHECK && !eventPlayer.isGM() && !eventPlayer.isPhantom()) // ignora bots
+		if (Config.HWID_EVENTS_CHECK && !eventPlayer.isGM() && !(eventPlayer instanceof FakePlayer)) // ignora bots
 		{
 			String hwid = eventPlayer.getHWID();
 			if (hwid != null && !hwid.isEmpty() && !hwid.equalsIgnoreCase("UNKNOWN"))
@@ -2076,24 +2078,24 @@ public class TvT implements EventTask
 	
 	/**
 	 * Apply team color to player
-	 * @param player 
+	 * @param player
 	 */
 	private static void applyTeamColor(Player player)
 	{
-	    if (player == null || player._teamNameTvT == null || player._teamNameTvT.isEmpty())
-	        return;
-	    
-	    int teamIndex = _teams.indexOf(player._teamNameTvT);
-	    if (teamIndex >= 0 && teamIndex < _teamColors.size())
-	    {
-	        // Salvar cor original se ainda não foi salva
-	        if (player._originalNameColorTvT == 0)
-	            player._originalNameColorTvT = player.getAppearance().getNameColor();
-	        
-	        // Aplicar cor do time
-	        player.getAppearance().setNameColor(_teamColors.get(teamIndex));
-	        player.broadcastUserInfo();
-	    }
+		if (player == null || player._teamNameTvT == null || player._teamNameTvT.isEmpty())
+			return;
+		
+		int teamIndex = _teams.indexOf(player._teamNameTvT);
+		if (teamIndex >= 0 && teamIndex < _teamColors.size())
+		{
+			// Salvar cor original se ainda não foi salva
+			if (player._originalNameColorTvT == 0)
+				player._originalNameColorTvT = player.getAppearance().getNameColor();
+			
+			// Aplicar cor do time
+			player.getAppearance().setNameColor(_teamColors.get(teamIndex));
+			player.broadcastUserInfo();
+		}
 	}
 	
 	/**
@@ -2102,77 +2104,76 @@ public class TvT implements EventTask
 	 */
 	public static void removePlayer(Player player)
 	{
-	    if (player == null)
-	        return;
-	    
-	    if (player._inEventTvT)
-	    {
-	        try
-	        {
-	            // Parar task anti-AFK
-	        	if (!player.isPhantom())
-	            	player.stopKickFromEventTask();
-	            
-	            // Restaurar aparência
-	            if (!_joining)
-	            {
-	                if (player._originalNameColorTvT != 0)
-	                    player.getAppearance().setNameColor(player._originalNameColorTvT);
-	                
-	                if (player._originalTitleTvT != null)
-	                    player.setTitle(player._originalTitleTvT);
-	                
-	                if (player._originalKarmaTvT != 0)
-	                    player.setKarma(player._originalKarmaTvT);
-	                
-	                player.broadcastUserInfo();
-	            }
-	            
-	            // Atualizar contagem do time se necessário
-	            synchronized (_players)
-	            {
-	                if ((Config.TVT_EVEN_TEAMS.equals("NO") || Config.TVT_EVEN_TEAMS.equals("BALANCE")) && 
-	                    _players.contains(player) && player._teamNameTvT != null && !player._teamNameTvT.isEmpty())
-	                {
-	                    setTeamPlayersCount(player._teamNameTvT, teamPlayersCount(player._teamNameTvT) - 1);
-	                }
-	                
-	                // Remover das listas ativas
-	                _players.remove(player);
-	                _playersShuffle.remove(player);
-	                
-	                // Remover da lista de save
-	                Integer playerId = player.getObjectId();
-	                if (_savePlayers.contains(playerId))
-	                {
-	                    int index = _savePlayers.indexOf(playerId);
-	                    _savePlayers.remove(index);
-	                    if (index < _savePlayerTeams.size())
-	                        _savePlayerTeams.remove(index);
-	                }
-	            }
-	            
-	            // Resetar todas as variáveis do jogador
-	            player._originalNameColorTvT = 0;
-	            player._originalTitleTvT = null;
-	            player._originalKarmaTvT = 0;
-	            player._teamNameTvT = "";
-	            player._countTvTkills = 0;
-	            player._countTvTdies = 0;
-	            player._inEventTvT = false;
-	            player.setIsParalyzed(false);
-	            player.stopAbnormalEffect(AbnormalEffect.HOLD_2);
-	            
-	            // Remover de early birds
-	            earlyBirdPlayers.remove(player);
-	            
-	            player.sendMessage("Your participation in the TvT event has been removed.");
-	        }
-	        catch (Exception e)
-	        {
-	            _log.warning("Error removing player " + player.getName() + " from TvT: " + e.getMessage());
-	        }
-	    }
+		if (player == null)
+			return;
+		
+		if (player._inEventTvT)
+		{
+			try
+			{
+				// Parar task anti-AFK
+				if (!player.isPhantom())
+					player.stopKickFromEventTask();
+				
+				// Restaurar aparência
+				if (!_joining)
+				{
+					if (player._originalNameColorTvT != 0)
+						player.getAppearance().setNameColor(player._originalNameColorTvT);
+					
+					if (player._originalTitleTvT != null)
+						player.setTitle(player._originalTitleTvT);
+					
+					if (player._originalKarmaTvT != 0)
+						player.setKarma(player._originalKarmaTvT);
+					
+					player.broadcastUserInfo();
+				}
+				
+				// Atualizar contagem do time se necessário
+				synchronized (_players)
+				{
+					if ((Config.TVT_EVEN_TEAMS.equals("NO") || Config.TVT_EVEN_TEAMS.equals("BALANCE")) && _players.contains(player) && player._teamNameTvT != null && !player._teamNameTvT.isEmpty())
+					{
+						setTeamPlayersCount(player._teamNameTvT, teamPlayersCount(player._teamNameTvT) - 1);
+					}
+					
+					// Remover das listas ativas
+					_players.remove(player);
+					_playersShuffle.remove(player);
+					
+					// Remover da lista de save
+					Integer playerId = player.getObjectId();
+					if (_savePlayers.contains(playerId))
+					{
+						int index = _savePlayers.indexOf(playerId);
+						_savePlayers.remove(index);
+						if (index < _savePlayerTeams.size())
+							_savePlayerTeams.remove(index);
+					}
+				}
+				
+				// Resetar todas as variáveis do jogador
+				player._originalNameColorTvT = 0;
+				player._originalTitleTvT = null;
+				player._originalKarmaTvT = 0;
+				player._teamNameTvT = "";
+				player._countTvTkills = 0;
+				player._countTvTdies = 0;
+				player._inEventTvT = false;
+				player.setIsParalyzed(false);
+				player.stopAbnormalEffect(AbnormalEffect.HOLD_2);
+				
+				// Remover de early birds
+				earlyBirdPlayers.remove(player);
+				
+				player.sendMessage("Your participation in the TvT event has been removed.");
+			}
+			catch (Exception e)
+			{
+				_log.warning("Error removing player " + player.getName() + " from TvT: " + e.getMessage());
+			}
+		}
 	}
 	
 	/**
@@ -2181,214 +2182,214 @@ public class TvT implements EventTask
 	@SuppressWarnings("null")
 	public static void cleanTvT()
 	{
-	    if (_cleaned)
-	    {
-	        _log.info("TvT already cleaned, skipping.");
-	        return;
-	    }
-	    _log.info("Starting TvT cleanup...");
-	    
-	    synchronized (_players)
-	    {
-	        for (Player player : _players)
-	        {
-	            if (player != null)
-	            {
-	                try
-	                {
-	                	if (!player.isPhantom())
-	                    	player.stopKickFromEventTask();
-	                    forceRemovePlayer(player);
-	                }
-	                catch (Exception e)
-	                {
-	                    _log.warning("Error cleaning player " + (player != null ? player.getName() : "null") + ": " + e.getMessage());
-	                }
-	            }
-	        }
-	    }
-	    
-	    _players.clear();
-	    
-	    if (_playersShuffle != null)
-	    {
-	        for (Player player : _playersShuffle)
-	        {
-	            if (player != null)
-	                player._inEventTvT = false;
-	        }
-	        _playersShuffle.clear();
-	    }
-	    
-	    _topKills = 0;
-	    _topTeam = "";
-	    _savePlayers.clear();
-	    _savePlayerTeams.clear();
-	    _teamPointsCount.clear();
-	    
-	    for (int i = 0; i < _teamPlayersCount.size(); i++)
-	    {
-	        _teamPlayersCount.set(i, 0);
-	    }
-	    
-	    earlyBirdPlayers.clear();
-	    
-	    _inProgress = false;
-	    _joining = false;
-	    _teleport = false;
-	    _started = false;
-	    _sitForced = false;
-	    _aborted = false;
-	    
-	    if (FenceManager.getInstance() != null)
-	        FenceManager.getInstance().getFences().clear();
-	    
-	    _cleaned = true;
-	    TeamVsTeamAI.unspawnPhantoms();
-	    _log.info("TvT cleanup completed.");
-	    loadData();
+		if (_cleaned)
+		{
+			_log.info("TvT already cleaned, skipping.");
+			return;
+		}
+		_log.info("Starting TvT cleanup...");
+		
+		synchronized (_players)
+		{
+			for (Player player : _players)
+			{
+				if (player != null)
+				{
+					try
+					{
+						if (!player.isPhantom())
+							player.stopKickFromEventTask();
+						forceRemovePlayer(player);
+					}
+					catch (Exception e)
+					{
+						_log.warning("Error cleaning player " + (player != null ? player.getName() : "null") + ": " + e.getMessage());
+					}
+				}
+			}
+		}
+		
+		_players.clear();
+		
+		if (_playersShuffle != null)
+		{
+			for (Player player : _playersShuffle)
+			{
+				if (player != null)
+					player._inEventTvT = false;
+			}
+			_playersShuffle.clear();
+		}
+		
+		_topKills = 0;
+		_topTeam = "";
+		_savePlayers.clear();
+		_savePlayerTeams.clear();
+		_teamPointsCount.clear();
+		
+		for (int i = 0; i < _teamPlayersCount.size(); i++)
+		{
+			_teamPlayersCount.set(i, 0);
+		}
+		
+		earlyBirdPlayers.clear();
+		
+		_inProgress = false;
+		_joining = false;
+		_teleport = false;
+		_started = false;
+		_sitForced = false;
+		_aborted = false;
+		
+		if (FenceManager.getInstance() != null)
+			FenceManager.getInstance().getFences().clear();
+		
+		_cleaned = true;
+		TeamVsTeamAI.unspawnPhantoms();
+		_log.info("TvT cleanup completed.");
+		loadData();
 	}
-
+	
 	/**
 	 * Forçar remoção completa de um jogador do evento
-	 * @param player 
+	 * @param player
 	 */
 	private static void forceRemovePlayer(Player player)
 	{
-	    if (player == null)
-	        return;
-	    try
-	    {
-	        player._inEventTvT = false;
-	        player._teamNameTvT = "";
-	        player._countTvTkills = 0;
-	        player._countTvTdies = 0;
-	        
-	        if (player._originalNameColorTvT != 0)
-	            player.getAppearance().setNameColor(player._originalNameColorTvT);
-	        
-	        if (player._originalTitleTvT != null)
-	            player.setTitle(player._originalTitleTvT);
-	        
-	        if (player._originalKarmaTvT != 0)
-	            player.setKarma(player._originalKarmaTvT);
-	        
-	        player._originalNameColorTvT = 0;
-	        player._originalTitleTvT = null;
-	        player._originalKarmaTvT = 0;
-	        
-	        player.broadcastUserInfo();
-	        
-	        Integer playerId = player.getObjectId();
-	        if (_savePlayers.contains(playerId))
-	        {
-	            int index = _savePlayers.indexOf(playerId);
-	            _savePlayers.remove(index);
-	            if (index < _savePlayerTeams.size())
-	                _savePlayerTeams.remove(index);
-	        }
-	    }
-	    catch (Exception e)
-	    {
-	        _log.warning("Error in forceRemovePlayer for " + player.getName() + ": " + e.getMessage());
-	    }
+		if (player == null)
+			return;
+		try
+		{
+			player._inEventTvT = false;
+			player._teamNameTvT = "";
+			player._countTvTkills = 0;
+			player._countTvTdies = 0;
+			
+			if (player._originalNameColorTvT != 0)
+				player.getAppearance().setNameColor(player._originalNameColorTvT);
+			
+			if (player._originalTitleTvT != null)
+				player.setTitle(player._originalTitleTvT);
+			
+			if (player._originalKarmaTvT != 0)
+				player.setKarma(player._originalKarmaTvT);
+			
+			player._originalNameColorTvT = 0;
+			player._originalTitleTvT = null;
+			player._originalKarmaTvT = 0;
+			
+			player.broadcastUserInfo();
+			
+			Integer playerId = player.getObjectId();
+			if (_savePlayers.contains(playerId))
+			{
+				int index = _savePlayers.indexOf(playerId);
+				_savePlayers.remove(index);
+				if (index < _savePlayerTeams.size())
+					_savePlayerTeams.remove(index);
+			}
+		}
+		catch (Exception e)
+		{
+			_log.warning("Error in forceRemovePlayer for " + player.getName() + ": " + e.getMessage());
+		}
 	}
 	
 	public static synchronized void addDisconnectedPlayer(Player player)
 	{
-	    if ((Config.TVT_EVEN_TEAMS.equals("SHUFFLE") && (_teleport || _started)) || (Config.TVT_EVEN_TEAMS.equals("NO") || Config.TVT_EVEN_TEAMS.equals("BALANCE") && (_teleport || _started)))
-	    {
-	        // Encontrar o índice do jogador na lista de save pelo ObjectId
-	        int playerIndex = -1;
-	        for (int i = 0; i < _savePlayers.size(); i++)
-	        {
-	            if (_savePlayers.get(i) == player.getObjectId())
-	            {
-	                playerIndex = i;
-	                break;
-	            }
-	        }
-	        
-	        if (playerIndex == -1)
-	        {
-	            _log.info("Player " + player.getName() + " not found in save list.");
-	            return;
-	        }
-	        
-	        player._teamNameTvT = _savePlayerTeams.get(playerIndex);
-	        
-	        // Aplicar a cor do time IMEDIATAMENTE
-	        int teamIndex = _teams.indexOf(player._teamNameTvT);
-	        if (teamIndex >= 0 && teamIndex < _teamColors.size())
-	        {
-	            player._originalNameColorTvT = player.getAppearance().getNameColor();
-	            player._originalKarmaTvT = player.getKarma();
-	            player._originalTitleTvT = player.getTitle();
-	            
-	            // Aplicar cor do time
-	            player.getAppearance().setNameColor(_teamColors.get(teamIndex));
-	            applyTeamColor(player);
-	            player.setKarma(0);
-	        }
-	        
-	        // Procurar e substituir o jogador na lista de players
-	        Player oldPlayerRef = null;
-	        for (Player p : _players)
-	        {
-	            if (p == null)
-	                continue;
-	            
-	            // Verificar pelo ObjectId
-	            if (p.getObjectId() == player.getObjectId())
-	            {
-	                oldPlayerRef = p;
-	                break;
-	            }
-	        }
-	        
-	        if (oldPlayerRef != null)
-	        {
-	            // Transferir dados do jogador antigo para o novo
-	            player._countTvTkills = oldPlayerRef._countTvTkills;
-	            player._countTvTdies = oldPlayerRef._countTvTdies;
-	            player._inEventTvT = true;
-	            
-	            // Remover o antigo e adicionar o novo
-	            _players.remove(oldPlayerRef);
-	            _players.add(player);
-	        }
-	        else
-	        {
-	            // Se não encontrou, adicionar como novo
-	            player._inEventTvT = true;
-	            player._countTvTkills = 0;
-	            player._countTvTdies = 0;
-	            _players.add(player);
-	        }
-	        
-	        // Teleportar e configurar
-	        player.setIsPendingRevive(true);
-	        player.setKarma(0);
-	        
-	        // Teleportar para a localização do time
-	        teamIndex = _teams.indexOf(player._teamNameTvT);
-	        if (teamIndex >= 0)
-	            player.teleToLocation(_teamsX.get(teamIndex), _teamsY.get(teamIndex), _teamsZ.get(teamIndex), 0);
-	        
-	        // Definir última posição para teleporte de volta
-	        player.setLastCords((-82056 + Rnd.get(-250, 250)), (150856 + Rnd.get(-250, 250)), -3120);
-	        
-	        // Iniciar task anti-AFK
-	        if (!player.isPhantom())
-	        	player.startKickFromEventTask();
-	        
-	        // Forçar atualização visual
-	        player.broadcastUserInfo();
-	        
-	        // Enviar mensagem ao jogador
-	        player.sendMessage("You reconnected to the TvT event! Team: " + player._teamNameTvT);
-	        _log.info("Player " + player.getName() + " successfully reconnected to TvT event.");
-	    }
+		if ((Config.TVT_EVEN_TEAMS.equals("SHUFFLE") && (_teleport || _started)) || (Config.TVT_EVEN_TEAMS.equals("NO") || Config.TVT_EVEN_TEAMS.equals("BALANCE") && (_teleport || _started)))
+		{
+			// Encontrar o índice do jogador na lista de save pelo ObjectId
+			int playerIndex = -1;
+			for (int i = 0; i < _savePlayers.size(); i++)
+			{
+				if (_savePlayers.get(i) == player.getObjectId())
+				{
+					playerIndex = i;
+					break;
+				}
+			}
+			
+			if (playerIndex == -1)
+			{
+				_log.info("Player " + player.getName() + " not found in save list.");
+				return;
+			}
+			
+			player._teamNameTvT = _savePlayerTeams.get(playerIndex);
+			
+			// Aplicar a cor do time IMEDIATAMENTE
+			int teamIndex = _teams.indexOf(player._teamNameTvT);
+			if (teamIndex >= 0 && teamIndex < _teamColors.size())
+			{
+				player._originalNameColorTvT = player.getAppearance().getNameColor();
+				player._originalKarmaTvT = player.getKarma();
+				player._originalTitleTvT = player.getTitle();
+				
+				// Aplicar cor do time
+				player.getAppearance().setNameColor(_teamColors.get(teamIndex));
+				applyTeamColor(player);
+				player.setKarma(0);
+			}
+			
+			// Procurar e substituir o jogador na lista de players
+			Player oldPlayerRef = null;
+			for (Player p : _players)
+			{
+				if (p == null)
+					continue;
+				
+				// Verificar pelo ObjectId
+				if (p.getObjectId() == player.getObjectId())
+				{
+					oldPlayerRef = p;
+					break;
+				}
+			}
+			
+			if (oldPlayerRef != null)
+			{
+				// Transferir dados do jogador antigo para o novo
+				player._countTvTkills = oldPlayerRef._countTvTkills;
+				player._countTvTdies = oldPlayerRef._countTvTdies;
+				player._inEventTvT = true;
+				
+				// Remover o antigo e adicionar o novo
+				_players.remove(oldPlayerRef);
+				_players.add(player);
+			}
+			else
+			{
+				// Se não encontrou, adicionar como novo
+				player._inEventTvT = true;
+				player._countTvTkills = 0;
+				player._countTvTdies = 0;
+				_players.add(player);
+			}
+			
+			// Teleportar e configurar
+			player.setIsPendingRevive(true);
+			player.setKarma(0);
+			
+			// Teleportar para a localização do time
+			teamIndex = _teams.indexOf(player._teamNameTvT);
+			if (teamIndex >= 0)
+				player.teleToLocation(_teamsX.get(teamIndex), _teamsY.get(teamIndex), _teamsZ.get(teamIndex), 0);
+			
+			// Definir última posição para teleporte de volta
+			player.setLastCords((-82056 + Rnd.get(-250, 250)), (150856 + Rnd.get(-250, 250)), -3120);
+			
+			// Iniciar task anti-AFK
+			if (!player.isPhantom())
+				player.startKickFromEventTask();
+			
+			// Forçar atualização visual
+			player.broadcastUserInfo();
+			
+			// Enviar mensagem ao jogador
+			player.sendMessage("You reconnected to the TvT event! Team: " + player._teamNameTvT);
+			_log.info("Player " + player.getName() + " successfully reconnected to TvT event.");
+		}
 	}
 	
 	/**
@@ -2461,7 +2462,7 @@ public class TvT implements EventTask
 	{
 		rewardTeam(teamName, bestKiller, false);
 	}
-
+	
 	public static void rewardTeam(final String teamName, final Player bestKiller, boolean tied)
 	{
 		synchronized (_players)

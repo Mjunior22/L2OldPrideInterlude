@@ -40,8 +40,7 @@ public class StormScreamerAI extends CombatAI
 		List<OffensiveSpell> _offensiveSpells = new ArrayList<>();
 		_offensiveSpells.add(new OffensiveSpell(1341, 1));
 		_offensiveSpells.add(new OffensiveSpell(1169, 2));
-		_offensiveSpells.add(new OffensiveSpell(1417, 3));
-		_offensiveSpells.add(new OffensiveSpell(1239, 4));
+		_offensiveSpells.add(new OffensiveSpell(1239, 3));
 		return _offensiveSpells; 
 	}
 

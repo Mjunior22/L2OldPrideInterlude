@@ -25,6 +25,10 @@ public class DominationAI
 		if (!Config.ENABLE_FAKE_EVENT)
 			return false;
 		
+		// Only TvT, DM and KTB use the roster for now (see FakeRoster.properties).
+		if (!phantom.roster.FakeRosterConfig.BOTS_IN_DOMINATION)
+			return false;
+		
 		try
 		{
 			Location loc = null; 
@@ -33,6 +37,10 @@ public class DominationAI
 			{
 				loc = _dominationFakelocs.get(Rnd.get(_dominationFakelocs.size()));
 				FakePlayer fakeSoloPlayer = FakePlayerManager.spawnEventPlayer(loc.getX() + Rnd.get(210), loc.getY() + Rnd.get(210), loc.getZ());
+				
+				if (fakeSoloPlayer == null)
+					break; // no bot available
+				
 				fakeSoloPlayer.setFakeEvent(true);
 				fakeSoloPlayer.assignDefaultAI();
 				

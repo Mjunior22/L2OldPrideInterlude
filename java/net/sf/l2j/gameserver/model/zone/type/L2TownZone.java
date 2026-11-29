@@ -89,19 +89,17 @@ public class L2TownZone extends L2SpawnZone
 					{
 					}
 					
-					if (Config.HWID_ZONES_CHECK)
+					// Bots have no HWID (it is "" for all of them): checking them would make the bots kick each other out of Gludin.
+					if (Config.HWID_ZONES_CHECK && !(player instanceof FakePlayer))
 					{
 						String hwid = player.getHWID();
 						for (Player player1 : World.getInstance().getPlayers())
 						{
-							if (player1 == player)
+							if (player1 == player || player1 instanceof FakePlayer)
 								continue;
 	
 							if (player1.isGM() || player.isGM())
 								continue;
-							
-//							if (isFakePvp(player1) || isFakePvp(player))
-//							    continue;
 							
 							if (!(player1.isInGludin() || player1.isInsideZone(ZoneId.FARM) || player1.isInsideZone(ZoneId.DUNGEON)))
 								continue;
@@ -213,10 +211,5 @@ public class L2TownZone extends L2SpawnZone
 		if (size == 1)
 			return _respawnPoints.get(0);
 		return _respawnPoints.get(Rnd.get(size));
-	}
-	
-	private static boolean isFakePvp(Player p)
-	{
-	    return p instanceof FakePlayer && ((FakePlayer) p).isFakePvp();
 	}
 }

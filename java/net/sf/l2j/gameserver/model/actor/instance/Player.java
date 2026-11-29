@@ -1,6 +1,5 @@
 package net.sf.l2j.gameserver.model.actor.instance;
 
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -2943,8 +2942,10 @@ public class Player extends Playable
 		}
 		else
 		{
-			_protectTask.cancel(true);
+			final ScheduledFuture<?> task = _protectTask;
 			_protectTask = null;
+			if (task != null)
+				task.cancel(true);
 		}
 		broadcastUserInfo();
 	}
@@ -3201,14 +3202,9 @@ public class Player extends Playable
 			else
 			{
 				if (_autoEnchant != null)
-				    _autoEnchant.cancel("During AutoEnchant, you must remain still.");
+					_autoEnchant.cancel("During AutoEnchant, you must remain still.");
 				
-				if (TvT.is_sitForced() && player._inEventTvT || 
-					CTF.is_sitForced() && player._inEventCTF || 
-					HuntingGround.is_sitForced() && player._inEventHG || 
-					Domination.is_sitForced() && player._inEventDomi || 
-					DM.is_sitForced() && player._inEventDM ||
-					!KTBEvent.onAction(player, getObjectId()) && player._inEventKTB) 
+				if (TvT.is_sitForced() && player._inEventTvT || CTF.is_sitForced() && player._inEventCTF || HuntingGround.is_sitForced() && player._inEventHG || Domination.is_sitForced() && player._inEventDomi || DM.is_sitForced() && player._inEventDM || !KTBEvent.onAction(player, getObjectId()) && player._inEventKTB)
 				{
 					player.sendPacket(ActionFailed.STATIC_PACKET);
 					return;
@@ -3705,7 +3701,7 @@ public class Player extends Playable
 	public void doAttack(Creature target)
 	{
 		if (_autoEnchant != null)
-		    _autoEnchant.cancel("During AutoEnchant, you must remain still.");
+			_autoEnchant.cancel("During AutoEnchant, you must remain still.");
 		super.doAttack(target);
 		clearRecentFakeDeath();
 	}
@@ -4881,7 +4877,7 @@ public class Player extends Playable
 	public void setStoreType(StoreType type)
 	{
 		_storeType = type;
-		if (Config.OFFLINE_DISCONNECT_FINISHED && type == StoreType.NONE && (getClient() == null || getClient().isDetached()))
+		if (Config.OFFLINE_DISCONNECT_FINISHED && type == StoreType.NONE && !(this instanceof phantom.FakePlayer) && (getClient() == null || getClient().isDetached()))
 			deleteMe();
 	}
 	
@@ -5681,7 +5677,7 @@ public class Player extends Playable
 				final int activeClassId = rset.getInt("classid");
 				final PlayerTemplate template = PlayerData.getInstance().getTemplate(activeClassId);
 				final PcAppearance app = new PcAppearance(rset.getByte("face"), rset.getByte("hairColor"), rset.getByte("hairStyle"), Sex.values()[rset.getInt("sex")]);
-
+				
 				player = new Player(objectId, template, rset.getString("account_name"), app);
 				player.setName(rset.getString("char_name"));
 				player._lastAccess = rset.getLong("lastAccess");
@@ -6151,7 +6147,7 @@ public class Player extends Playable
 			ps.setString(51, getLastKill2());
 			ps.setByte(52, _heroWpnDelCount);
 			ps.setLong(53, getCharCreatedTime());
-			ps.setInt(54, getObjectId());   // volta a ser 54
+			ps.setInt(54, getObjectId()); // volta a ser 54
 			
 			ps.execute();
 		}
@@ -7031,7 +7027,7 @@ public class Player extends Playable
 	public void useMagic(L2Skill skill, boolean forceUse, boolean dontMove)
 	{
 		if (_autoEnchant != null)
-		    _autoEnchant.cancel("During AutoEnchant, you must remain still.");
+			_autoEnchant.cancel("During AutoEnchant, you must remain still.");
 		
 		boolean canAttack = true;
 		// Check if the skill is active
@@ -7314,7 +7310,8 @@ public class Player extends Playable
 		}
 	}
 	
-	@SuppressWarnings({
+	@SuppressWarnings(
+	{
 		"null",
 		"cast"
 	})
@@ -15427,36 +15424,44 @@ public class Player extends Playable
 	public String _emailTemp;
 	public String _code;
 	public String _donateId;
-
-	public String getEmailTemp() {
+	
+	public String getEmailTemp()
+	{
 		return _emailTemp;
 	}
-
-	public void setEmailTemp(String emailTemp) {
+	
+	public void setEmailTemp(String emailTemp)
+	{
 		_emailTemp = emailTemp;
 	}
-
-	public String getCode() {
+	
+	public String getCode()
+	{
 		return _code;
 	}
-
-	public void setCode(String code) {
+	
+	public void setCode(String code)
+	{
 		_code = code;
 	}
-
-	public String getEmail() {
+	
+	public String getEmail()
+	{
 		return _email;
 	}
-
-	public void setEmail(String email) {
+	
+	public void setEmail(String email)
+	{
 		_email = email;
 	}
-
-	public String getDonateId() {
+	
+	public String getDonateId()
+	{
 		return _donateId;
 	}
-
-	public void setDonateId(String donateId) {
+	
+	public void setDonateId(String donateId)
+	{
 		_donateId = donateId;
 	}
 	
@@ -15469,11 +15474,11 @@ public class Player extends Playable
 	
 	public AutoEnchantHolder getAutoEnchant()
 	{
-	    return _autoEnchant;
+		return _autoEnchant;
 	}
-
+	
 	public void setAutoEnchant(AutoEnchantHolder holder)
 	{
-	    _autoEnchant = holder;
+		_autoEnchant = holder;
 	}
 }

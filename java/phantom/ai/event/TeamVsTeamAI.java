@@ -47,6 +47,10 @@ public class TeamVsTeamAI
 			for (int i = 0; i < count; i++)
 			{
 				final FakePlayer fake = FakePlayerManager.spawnEventPlayer(TvT._npcX + Rnd.get(-150, 150), TvT._npcY + Rnd.get(-150, 150), TvT._npcZ);
+				
+				if (fake == null)
+					break; // no bot available
+				
 				fake.setFakeEvent(true);
 
 				TvT.addPlayer(fake, pickTeam());
@@ -54,7 +58,7 @@ public class TeamVsTeamAI
 				// addPlayer() refuses silently (player limit, balance rule...).
 				if (!fake._inEventTvT)
 				{
-					fake.despawnPlayer();
+					FakePlayerManager.rejectEventPlayer(fake);
 					continue;
 				}
 

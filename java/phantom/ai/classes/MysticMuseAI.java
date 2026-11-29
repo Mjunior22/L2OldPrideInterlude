@@ -40,8 +40,7 @@ public class MysticMuseAI extends CombatAI
 		List<OffensiveSpell> _offensiveSpells = new ArrayList<>();
 		_offensiveSpells.add(new OffensiveSpell(1340, 1));
 		_offensiveSpells.add(new OffensiveSpell(1169, 2));
-		_offensiveSpells.add(new OffensiveSpell(1417, 3));	
-		_offensiveSpells.add(new OffensiveSpell(1235, 4));	
+		_offensiveSpells.add(new OffensiveSpell(1235, 3));	
 		return _offensiveSpells; 
 	}
 

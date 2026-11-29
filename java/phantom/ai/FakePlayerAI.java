@@ -12,6 +12,7 @@ import net.sf.l2j.gameserver.data.xml.MapRegionData.TeleportType;
 import net.sf.l2j.gameserver.geoengine.GeoEngine;
 import net.sf.l2j.gameserver.model.L2Skill;
 import net.sf.l2j.gameserver.model.L2Skill.SkillTargetType;
+import net.sf.l2j.gameserver.model.World;
 import net.sf.l2j.gameserver.model.WorldObject;
 import net.sf.l2j.gameserver.model.actor.Creature;
 import net.sf.l2j.gameserver.model.actor.Summon;
@@ -33,16 +34,17 @@ import net.sf.l2j.gameserver.network.serverpackets.TeleportToLocation;
 import events.oldpride.CTF;
 import events.oldpride.DM;
 import events.oldpride.TvT;
+import events.oldpride.ktb.KTBEvent;
 import phantom.FakePlayer;
 import phantom.FakePlayerConfig;
 
 public abstract class FakePlayerAI
 {
-	public final FakePlayer _fakePlayer;		
+	public final FakePlayer _fakePlayer;
 	protected volatile boolean _clientMoving;
 	protected volatile boolean _clientAutoAttacking;
 	private long _moveToPawnTimeout;
-	protected int _clientMovingToPawnOffset;	
+	protected int _clientMovingToPawnOffset;
 	protected boolean _isBusyThinking = false;
 	protected int iterationsOnDeath = 0;
 	private final int toVillageIterationsOnDeath = 10;
@@ -55,9 +57,7 @@ public abstract class FakePlayerAI
 	}
 	
 	/**
-	 * Schedules a single random despawn for PvP fake players.
-	 * Safe to call from thinkAndAct() every tick: only the first call
-	 * actually schedules anything, every later call is a no-op.
+	 * Schedules a single random despawn for PvP fake players. Safe to call from thinkAndAct() every tick: only the first call actually schedules anything, every later call is a no-op.
 	 */
 	protected void scheduleRandomPvpDespawn()
 	{
@@ -69,20 +69,20 @@ public abstract class FakePlayerAI
 		ThreadPool.schedule(() -> _fakePlayer.despawnPlayer(), Rnd.get(FakePlayerConfig.DESPAWN_PVP_RANDOM_TIME_1 * 60 * 1000, FakePlayerConfig.DESPAWN_PVP_RANDOM_TIME_2 * 60 * 1000));
 	}
 	
-	public void setup() 
+	public void setup()
 	{
 		_fakePlayer.setIsRunning(true);
 	}
 	
-	protected void handleDeath() 
+	protected void handleDeath()
 	{
 		if (_fakePlayer.isDead())
 		{
 			// TvT, DM and KTB revive their own participants (respawn delay, team spot). Reviving here, in place, would skip that.
 			if (_fakePlayer._inEventTvT || _fakePlayer._inEventDM || _fakePlayer.isFakeKTBEvent())
 				return;
-
-			if (iterationsOnDeath >= toVillageIterationsOnDeath) 
+			
+			if (iterationsOnDeath >= toVillageIterationsOnDeath)
 			{
 				toPvpZoneOnDeath();
 				setBusyThinking(true);
@@ -91,7 +91,7 @@ public abstract class FakePlayerAI
 			return;
 		}
 		
-		iterationsOnDeath = 0;		
+		iterationsOnDeath = 0;
 	}
 	
 	public void setBusyThinking(boolean thinking)
@@ -109,85 +109,142 @@ public abstract class FakePlayerAI
 		// This method bypasses Creature.teleToLocation and ends in onTeleported() -> spawnMe(), so it needs its own guard.
 		if (_fakePlayer.isDespawned())
 			return;
-
+		
 		doTeleportToLocation(x, y, z, randomOffset);
 	}
-
+	
 	private void doTeleportToLocation(int x, int y, int z, int randomOffset)
 	{
 		_fakePlayer.stopMove(null);
 		_fakePlayer.abortAttack();
-		_fakePlayer.abortCast();		
+		_fakePlayer.abortCast();
 		_fakePlayer.setIsTeleporting(true);
-		_fakePlayer.setTarget(null);		
-		_fakePlayer.getAI().setIntention(CtrlIntention.ACTIVE);		
+		_fakePlayer.setTarget(null);
+		_fakePlayer.getAI().setIntention(CtrlIntention.ACTIVE);
 		if (randomOffset > 0)
 		{
 			x += Rnd.get(-randomOffset, randomOffset);
 			y += Rnd.get(-randomOffset, randomOffset);
-		}		
+		}
 		z += 5;
 		_fakePlayer.broadcastPacket(new TeleportToLocation(_fakePlayer, x, y, z));
-		_fakePlayer.decayMe();		
+		_fakePlayer.decayMe();
 		_fakePlayer.setXYZ(x, y, z);
-		_fakePlayer.onTeleported();		
+		_fakePlayer.onTeleported();
 		_fakePlayer.revalidateZone(true);
 	}
 	
 	protected void tryTargetRandomCreatureByTypeInRadius(Class<? extends Creature> creatureClass, int radius)
 	{
-		if (_fakePlayer.getTarget() == null) 
+		if (_fakePlayer.getTarget() == null)
 		{
-			List<Creature> targets = _fakePlayer.getKnownTypeInRadius(creatureClass, radius).stream().filter(x-> checkTarget(x) && GeoEngine.getInstance().canSeeTarget(_fakePlayer, x)).collect(Collectors.toList());
-			if(!targets.isEmpty()) 
+			List<Creature> targets = _fakePlayer.getKnownTypeInRadius(creatureClass, radius).stream().filter(x -> checkTarget(x) && GeoEngine.getInstance().canSeeTarget(_fakePlayer, x)).collect(Collectors.toList());
+			if (!targets.isEmpty())
 			{
-				Creature target = targets.get(Rnd.get(0, targets.size() -1));
-				_fakePlayer.setTarget(target);				
+				Creature target = targets.get(Rnd.get(0, targets.size() - 1));
+				_fakePlayer.setTarget(target);
+			}
+			else
+			{
+				// Event bots start at their spawn, usually out of sight of the enemy / the boss: walk to the nearest one.
+				final Creature far = findFarEventTarget();
+				if (far != null)
+					_fakePlayer.setTarget(far);
 			}
 		}
-		else 
+		else
 		{
-			if (((Creature)_fakePlayer.getTarget()).isDead())
-			_fakePlayer.setTarget(null);
-		}	
+			if (((Creature) _fakePlayer.getTarget()).isDead())
+				_fakePlayer.setTarget(null);
+		}
 	}
-
-	private boolean isEventEnemy(Player other)
+	
+	/**
+	 * TvT: the closest living enemy of the event. KTB: the event boss. Used when nothing is around yet.
+	 * @return the target, or null
+	 */
+	private Creature findFarEventTarget()
 	{
 		if (_fakePlayer._inEventTvT)
+		{
+			Player best = null;
+			double bestDist = Double.MAX_VALUE;
+			for (Player p : World.getInstance().getPlayers())
+			{
+				if (p == _fakePlayer || p.isDead() || !p.isOnline() || !isEventEnemy(p))
+					continue;
+				
+				final double d = _fakePlayer.getPlanDistanceSq(p.getX(), p.getY());
+				if (d < bestDist)
+				{
+					bestDist = d;
+					best = p;
+				}
+			}
+			return best;
+		}
+		
+		if (_fakePlayer.isFakeKTBEvent())
+		{
+			final Creature boss = KTBEvent.getEventBoss();
+			if (boss != null && !boss.isDead())
+				return boss;
+		}
+		
+		return null;
+	}
+	
+	private boolean isEventEnemy(Player other)
+	{
+		if (_fakePlayer.isFakeKTBEvent())
+			return false;
+		
+		if (_fakePlayer._inEventTvT)
 			return TvT._started && other._inEventTvT && _fakePlayer._teamNameTvT != null && !_fakePlayer._teamNameTvT.equals(other._teamNameTvT);
-
+		
 		if (_fakePlayer._inEventDM)
 			return DM._started && other._inEventDM;
-
+		
 		return false;
 	}
-
+	
 	protected boolean checkTarget(Creature target)
 	{
 		if (target == null)
 			return false;
-
+		
 		if (target.isDead() || target.isGM() || target.isInvul())
 			return false;
-
+		
 		if (target.isInsideZone(ZoneId.PEACE) && !_fakePlayer.isFakeKTBEvent())
 			return false;
-
+		
+		// KTB first: roster bots are flagged setFakeEvent() too, so the generic event branch below would swallow them and the boss would never be a valid target.
+		if (_fakePlayer.isFakeKTBEvent())
+		{
+			if (target instanceof RaidBoss)
+				return _fakePlayer.isInsideRadius(target, 20000, false, false);
+			
+			if (target instanceof Monster)
+				return _fakePlayer.isInsideRadius(target, 20000, false, false);
+			
+			return false;
+		}
+		
 		if (_fakePlayer.isFakePvp() || _fakePlayer.isFakeEvent() || _fakePlayer.isTour())
 		{
-//			if (TvTConfig.TVT_EVENT_ENABLED)
-//			{
-//				byte TvTplayerTeamId = TvTEvent.getParticipantTeamId(_fakePlayer.getObjectId());
-//				byte TvTtargetedPlayerTeamId = TvTEvent.getParticipantTeamId(target.getObjectId());
-//
-//				if (TvTplayerTeamId == 0 && TvTtargetedPlayerTeamId == 0)
-//					return false;
-//
-//				if (TvTplayerTeamId == 1 && TvTtargetedPlayerTeamId == 1)
-//					return false;
-//			}
-//
+			// if (TvTConfig.TVT_EVENT_ENABLED)
+			// {
+			// byte TvTplayerTeamId = TvTEvent.getParticipantTeamId(_fakePlayer.getObjectId());
+			// byte TvTtargetedPlayerTeamId = TvTEvent.getParticipantTeamId(target.getObjectId());
+			//
+			// if (TvTplayerTeamId == 0 && TvTtargetedPlayerTeamId == 0)
+			// return false;
+			//
+			// if (TvTplayerTeamId == 1 && TvTtargetedPlayerTeamId == 1)
+			// return false;
+			// }
+			//
 			if (Config.CTF_EVENT_ENABLED && _fakePlayer._inEventCTF && target._inEventCTF)
 			{
 				if (_fakePlayer == null)
@@ -205,8 +262,8 @@ public abstract class FakePlayerAI
 				
 				// Mesmo time, não atacar
 				if (_fakePlayer._teamNameCTF.equals(target._teamNameCTF))
-					return false; 
-					
+					return false;
+				
 				// ✅ CTF deve estar em andamento
 				if (!CTF.is_started())
 					return false;
@@ -215,29 +272,29 @@ public abstract class FakePlayerAI
 				if (!GeoEngine.getInstance().canSeeTarget(_fakePlayer, target))
 					return false;
 			}
-
+			
 			// TvT / DM: only fight the enemies of the own event. Without this, the isInFunEvent() rule below made TvT phantoms attack their own team.
 			if (_fakePlayer._inEventTvT || _fakePlayer._inEventDM)
 			{
 				final Player owner = target.getActingPlayer();
 				return owner != null && owner != _fakePlayer && isEventEnemy(owner);
 			}
-
+			
 			if (target instanceof Player)
 			{
 				Player player = (Player) target;
 				if ((_fakePlayer.getClanId() > 0 && player.getClanId() > 0 && _fakePlayer.getClanId() == player.getClanId()) || (_fakePlayer.getAllyId() > 0 && player.getAllyId() > 0 && _fakePlayer.getAllyId() == player.getAllyId()))
 					return false;
-
+				
 				if (player.getKarma() > 0 || player.getPvpFlag() > 0)
 					return true;
-
+				
 				if (_fakePlayer.isInFunEvent() && player.isInFunEvent())
 					return true;
 				
 				if (player.isInsideZone(ZoneId.PVP) || player.isInsideZone(ZoneId.SIEGE))
 					return true;
-
+				
 				if (player.isInObserverMode())
 					return false;
 			}
@@ -246,7 +303,7 @@ public abstract class FakePlayerAI
 				Summon summon = (Summon) target;
 				if (summon.getKarma() > 0 || summon.getPvpFlag() > 0)
 					return true;
-
+				
 				if (summon.isInsideZone(ZoneId.PVP) || summon.isInsideZone(ZoneId.SIEGE))
 					return true;
 			}
@@ -258,16 +315,16 @@ public abstract class FakePlayerAI
 				Player player = (Player) target;
 				if ((_fakePlayer.getClanId() > 0 && player.getClanId() > 0 && _fakePlayer.getClanId() == player.getClanId()) || (_fakePlayer.getAllyId() > 0 && player.getAllyId() > 0 && _fakePlayer.getAllyId() == player.getAllyId()))
 					return false;
-
+				
 				if (player.getClan() != null)
 					return true;
-
+				
 				if (player.getKarma() > 0 || player.getPvpFlag() > 0)
 					return true;
-
+				
 				if (player.isInsideZone(ZoneId.PVP) && player.getActiveWeaponInstance() != null || player.isInsideZone(ZoneId.SIEGE))
 					return true;
-
+				
 				if (player.isInObserverMode())
 					return false;
 			}
@@ -276,7 +333,7 @@ public abstract class FakePlayerAI
 				Summon summon = (Summon) target;
 				if (summon.getKarma() > 0 || summon.getPvpFlag() > 0)
 					return true;
-
+				
 				if (summon.isInsideZone(ZoneId.PVP) || summon.isInsideZone(ZoneId.SIEGE))
 					return true;
 			}
@@ -287,28 +344,13 @@ public abstract class FakePlayerAI
 					return true;
 			}
 		}
-		else if (_fakePlayer.isFakeKTBEvent())
-		{
-			if (target instanceof RaidBoss)
-			{
-				RaidBoss raidEvent = (RaidBoss) target;
-				if (_fakePlayer.isInsideRadius(raidEvent, 5000, false, false))
-					return true;
-			}
-			else if (target instanceof Monster)
-			{
-				Monster monster = (Monster) target;
-				if (_fakePlayer.isInsideRadius(monster, 5000, false, false))
-					return true;
-			}
-		}
 		return false;
 	}
 	
 	public void castSpell(L2Skill skill)
 	{
-		if (!_fakePlayer.isCastingNow()) 
-		{		
+		if (!_fakePlayer.isCastingNow())
+		{
 			if (skill.getTargetType(_fakePlayer) == SkillTargetType.TARGET_GROUND)
 			{
 				if (maybeMoveToPosition((_fakePlayer).getCurrentSkillWorldPosition(), skill.getCastRange(_fakePlayer)))
@@ -334,8 +376,8 @@ public abstract class FakePlayerAI
 						return;
 				}
 				
-				if (_fakePlayer.isSkillDisabled(skill)) 
-					return;					
+				if (_fakePlayer.isSkillDisabled(skill))
+					return;
 			}
 			
 			if (skill.getHitTime() > 50 && !skill.isSimultaneousCast())
@@ -346,10 +388,10 @@ public abstract class FakePlayerAI
 		_fakePlayer.forceAutoAttack((Creature) _fakePlayer.getTarget());
 	}
 	
-	protected void castSelfSpell(L2Skill skill) 
+	protected void castSelfSpell(L2Skill skill)
 	{
 		if (!_fakePlayer.isCastingNow() && !_fakePlayer.isSkillDisabled(skill))
-		{		
+		{
 			if (skill.getHitTime() > 50 && !skill.isSimultaneousCast())
 				clientStopMoving(null);
 			
@@ -357,7 +399,7 @@ public abstract class FakePlayerAI
 		}
 	}
 	
-	protected void toVillageOnDeath() 
+	protected void toVillageOnDeath()
 	{
 		Location location = MapRegionData.getInstance().getLocationToTeleport(_fakePlayer, TeleportType.TOWN);
 		
@@ -367,7 +409,7 @@ public abstract class FakePlayerAI
 		_fakePlayer.getFakeAi().teleportToLocation(location.getX(), location.getY(), location.getZ(), 10);
 	}
 	
-	protected void toPvpZoneOnDeath() 
+	protected void toPvpZoneOnDeath()
 	{
 		if (_fakePlayer.isDead())
 			_fakePlayer.doRevive();
@@ -418,7 +460,7 @@ public abstract class FakePlayerAI
 		
 		if (offset < 0)
 			return false;
-			
+		
 		if (!_fakePlayer.isInsideRadius(_fakePlayer, (int) (offset + _fakePlayer.getTemplate().getCollisionRadius()), false, false))
 		{
 			if (_fakePlayer.isMovementDisabled())
@@ -443,9 +485,9 @@ public abstract class FakePlayerAI
 			moveTo(x, y, worldPosition.getZ());
 			return true;
 		}
-
+		
 		return false;
-	}	
+	}
 	
 	protected void moveToPawn(WorldObject pawn, int offset)
 	{
@@ -513,7 +555,7 @@ public abstract class FakePlayerAI
 		}
 	}
 	
-	protected boolean maybeMoveToPawn(WorldObject target, int offset) 
+	protected boolean maybeMoveToPawn(WorldObject target, int offset)
 	{
 		if (target == null || offset < 0)
 			return false;
@@ -523,11 +565,11 @@ public abstract class FakePlayerAI
 			offset += ((Creature) target).getTemplate().getCollisionRadius();
 		
 		if (!_fakePlayer.isInsideRadius(target, offset, false, false))
-		{			
+		{
 			if (_fakePlayer.isMovementDisabled())
 			{
 				if (_fakePlayer.getAI().getIntention() == CtrlIntention.ATTACK)
-					_fakePlayer.getAI().setIntention(CtrlIntention.IDLE);				
+					_fakePlayer.getAI().setIntention(CtrlIntention.IDLE);
 				return true;
 			}
 			
@@ -546,11 +588,11 @@ public abstract class FakePlayerAI
 		if (!GeoEngine.getInstance().canSeeTarget(_fakePlayer, _fakePlayer.getTarget()))
 		{
 			_fakePlayer.setIsCastingNow(false);
-			moveToPawn(target, 50);			
+			moveToPawn(target, 50);
 			return true;
 		}
 		return false;
-	}	
+	}
 	
-	public abstract void thinkAndAct(); 
+	public abstract void thinkAndAct();
 }

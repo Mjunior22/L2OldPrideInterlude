@@ -26,17 +26,17 @@ private static final Logger _log = Logger.getLogger(RaidRotationManager.class.ge
 	// ===== CONFIGURAÇÃO =====
 	private static final int[] BOSS_IDS = 
 	{ 
-		25252, 	// Phalibat
-		25281, 	// Anakim Nemezis
-		25282, 	// Death Lord Shax
-		25283, 	// Lilith
-		25286, 	// Anakim
-		25305, 	// Brakki
-		25315,	// Horus
-		25319, 	// Ember
-		25514, 	// Shyeed
-		40700, 	// Sailren
-		40703	// Tormented Beast
+		25252, 	// Phalibat ok
+		25281, 	// Anakim Nemezis ok
+		25282, 	// Death Lord Shax ok
+		25283, 	// Lilith ok
+		25286, 	// Anakim ok
+		25305, 	// Brakki ok
+		25315,	// Horus ok
+		25319, 	// Ember ok
+		25514, 	// Shyeed ok
+		40700, 	// Sailren ok
+		40703	// Tormented Beast ok
 	};
 	
 	private static final int SPAWN_X = 57720;

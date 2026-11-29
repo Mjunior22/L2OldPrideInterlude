@@ -374,10 +374,12 @@ public abstract class WorldObject
 	{
 		List<WorldRegion> oldAreas = Collections.emptyList();
 		
-		if (_region != null)
+		// Local copy: another thread (a phantom despawning while its AI moves it) can null the field between the check and the use.
+		final WorldRegion oldRegion = _region;
+		if (oldRegion != null)
 		{
-			_region.removeVisibleObject(this);
-			oldAreas = _region.getSurroundingRegions();
+			oldRegion.removeVisibleObject(this);
+			oldAreas = oldRegion.getSurroundingRegions();
 		}
 		
 		List<WorldRegion> newAreas = Collections.emptyList();

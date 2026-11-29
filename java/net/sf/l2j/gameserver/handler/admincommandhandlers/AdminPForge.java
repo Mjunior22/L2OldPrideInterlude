@@ -87,7 +87,7 @@ public class AdminPForge implements IAdminCommandHandler
 					}
 					else if (val.toLowerCase().equals("$tclanid"))
 					{
-						val = String.valueOf(((Player) activeChar.getTarget()).getObjectId());
+						val = String.valueOf(activeChar.getTarget().getObjectId());
 					}
 					else if (val.toLowerCase().equals("$tallyid"))
 					{

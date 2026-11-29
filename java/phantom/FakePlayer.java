@@ -55,7 +55,6 @@ import events.oldpride.DM;
 import events.oldpride.Domination;
 import events.oldpride.HuntingGround;
 import events.oldpride.TvT;
-import events.oldpride.ktb.KTBEvent;
 import phantom.ai.FakePlayerAI;
 import phantom.helpers.FakeHelpers;
 
@@ -69,7 +68,7 @@ public class FakePlayer extends Player
 	private boolean _isFakeEvent;
 	private boolean _isFakeTeleport;
 	private boolean _isTour;
-
+	
 	/** Set once despawnPlayer() has run. A despawned phantom must never re-enter the world. */
 	private volatile boolean _despawned;
 	protected String _mood = "";
@@ -790,7 +789,7 @@ public class FakePlayer extends Player
 	{
 		return _despawned;
 	}
-
+	
 	/**
 	 * Only the old phantom system (bots.oldpride) set this flag. The event code (TvT, DM, CTF...) uses it to skip the anti-AFK kick, PvP counters, HWID checks, and Inertia treats !isPhantom() as a real player.
 	 */
@@ -799,7 +798,7 @@ public class FakePlayer extends Player
 	{
 		return true;
 	}
-
+	
 	/**
 	 * Phantoms are never persisted. deleteMe() calls store(), which would write effects/vars for a character that has no row in the database (one set of garbage rows per phantom per event).
 	 */
@@ -807,28 +806,29 @@ public class FakePlayer extends Player
 	public synchronized void store(boolean storeActiveEffects)
 	{
 	}
-
+	
 	/**
-	 * Every teleport (event revive tasks, the death-revive task, AI return-to-town...) ends in onTeleported(), which calls spawnMe(). Without this guard, a delayed task that fires after despawnPlayer() puts the phantom back in the world regions while World.getPlayers() no longer lists it: a visible ghost that no command can find. (Player.onTeleported() is final, so the guard sits here; FakePlayerAI.teleportToLocation has its own.)
+	 * Every teleport (event revive tasks, the death-revive task, AI return-to-town...) ends in onTeleported(), which calls spawnMe(). Without this guard, a delayed task that fires after despawnPlayer() puts the phantom back in the world regions while World.getPlayers() no longer lists it: a visible
+	 * ghost that no command can find. (Player.onTeleported() is final, so the guard sits here; FakePlayerAI.teleportToLocation has its own.)
 	 */
 	@Override
 	public void teleToLocation(int x, int y, int z, int randomOffset, int instanceId)
 	{
 		if (_despawned)
 			return;
-
+		
 		super.teleToLocation(x, y, z, randomOffset, instanceId);
 	}
-
+	
 	public synchronized void despawnPlayer()
 	{
 		if (_despawned)
 			return;
-
+		
 		_despawned = true;
 		doDespawnPlayer();
 	}
-
+	
 	private void doDespawnPlayer()
 	{
 		try
@@ -969,39 +969,7 @@ public class FakePlayer extends Player
 		{
 			Player pk = killer.getActingPlayer();
 			
-			if (isInFunEvent())
-			{
-				if (_inEventTvT && TvT._started)
-				{
-					TvT.onDeath(this, killer);
-					sendMessage("You will be revived and teleported to team spot in " + Config.TVT_REVIVE_DELAY / 1000 + " seconds");
-				}
-				else if (_inEventHG && HuntingGround._started)
-				{
-					HuntingGround.onDeath(this, killer);
-					sendMessage("You will be revived and teleported to team spot in " + Config.HUNTING_GROUND_REVIVE_DELAY / 1000 + " seconds");
-				}
-				else if (_inEventDomi && Domination._started)
-				{
-					Domination.onDeath(this, killer);
-					sendMessage("You will be revived and teleported to team spot in " + Config.DOMI_REVIVE_DELAY / 1000 + " seconds");
-				}
-				else if (_inEventCTF && CTF._started)
-				{
-					CTF.onDeath(this, killer);
-					sendMessage("You will be revived and teleported to team spot in " + Config.CTF_REVIVE_DELAY / 1000 + " seconds");
-				}
-				else if (_inEventDM && DM._started)
-				{
-					DM.onDeath(this, killer);
-					sendMessage("You will be revived and teleported to spot in " + Config.DM_REVIVE_DELAY / 1000 + " seconds!");
-				}
-				else if (_inEventKTB && KTBEvent.isStarted())
-				{
-					// Player.doDie handles this, the FakePlayer copy of doDie did not: a phantom killed by the boss was never sent back to the spot.
-					KTBEvent.onDie(this);
-				}
-			}
+			// TvT, HG, Domination, CTF, DM and KTB deaths are already handled by Player.doDie (super.doDie above). Handling them here too counted every phantom death twice.
 			
 			if (isFakePvp() || isFakeFarm())
 			{
@@ -1012,7 +980,7 @@ public class FakePlayer extends Player
 					{
 						if (isDespawned())
 							return;
-
+						
 						teleToLocation(TeleportType.TOWN);
 						doRevive();
 						buffSelf();
@@ -1179,5 +1147,11 @@ public class FakePlayer extends Player
 	public void say(String text)
 	{
 		Broadcast.toSelfAndKnownPlayers(this, new CreatureSay(this.getObjectId(), Say2.ALL, this.getName(), "[" + Calendar.getInstance().get(Calendar.SECOND) + "]" + text));
+	}
+	
+	@Override
+	public void setOnlineStatus(boolean isOnline, boolean updateInDb)
+	{
+		super.setOnlineStatus(isOnline, updateInDb);
 	}
 }

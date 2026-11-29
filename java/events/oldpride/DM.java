@@ -57,6 +57,7 @@ import net.sf.l2j.gameserver.network.serverpackets.TutorialCloseHtml;
 import net.sf.l2j.gameserver.skills.AbnormalEffect;
 import net.sf.l2j.util.CloseUtil;
 
+import phantom.FakePlayer;
 import phantom.FakePlayerConfig;
 import phantom.ai.event.DeathMatchAI;
 import events.dailytasks.DailyTaskManager;
@@ -786,9 +787,11 @@ public class DM implements EventTask
 		// Top up with phantoms (only if at least one real player registered), so they count for the minimum
 		if (FakePlayerConfig.ALLOW_FAKE_PLAYER_DM)
 			DeathMatchAI.spawnPhantoms();
-
+		
 		if (!checkMinPlayers(_players.size()))
 		{
+			// The event will not run: give the phantoms back (they return to the PvP city).
+			DeathMatchAI.unspawnPhantoms();
 			Announcement.AnnounceEvents("DM Not enough players . Min : " + _minPlayers + ", Reg : " + _players.size());
 			DMEventManager.getInstance().StartCalculationOfNextEventTime();
 			DMEventManager.getInstance().getNextTime();
@@ -798,14 +801,17 @@ public class DM implements EventTask
 		_joining = false;
 		Announcement.AnnounceEvents("DM Teleport to team spot in 10 seconds!");
 		
-		 for (final Player update : DM._players)
-		 {
-			 if (update != null && update.isOnline() && update._inEventDM)
-			 	update.broadcastUserInfo();
-		 }
+		for (final Player update : DM._players)
+		{
+			if (update != null && update.isOnline() && update._inEventDM)
+				update.broadcastUserInfo();
+		}
 		
+		_log.info("DM teleport: setUserData...");
 		setUserData();
+		_log.info("DM teleport: setPara...");
 		setPara(true);
+		_log.info("DM teleport scheduled in 10s for " + _players.size() + " players.");
 		
 		ThreadPool.schedule(new Runnable()
 		{
@@ -823,7 +829,8 @@ public class DM implements EventTask
 							player.doRevive();
 						
 						player.removeCubics();
-						player.teleToLocation(getLocToTpPlayer(), 0);
+						final Location arena = getLocToTpPlayer();
+						player.teleToLocation(arena, 0);
 						player.broadcastUserInfo();
 					}
 					
@@ -875,7 +882,7 @@ public class DM implements EventTask
 				
 				if (player.isDead())
 					player.doRevive();
-
+				
 				if (!player.isPhantom())
 					player.startKickFromEventTask();
 				
@@ -907,82 +914,82 @@ public class DM implements EventTask
 	 */
 	public static void finishEvent()
 	{
-	    if (!finishEventOk())
-	    {
-	        _log.info("Engine[finishEvent]: finishEventOk() = false");
-	        return;
-	    }
-	    
-	    _started = false;
-	    _aborted = false;
-	    
-	    unspawnEventNpc();
-	    
-	    processTopPlayer();
-	    
-	    if (_topKills == 0)
-	    {
-	        Announcement.AnnounceEvents(_eventName + "(DM): No players win the match(nobody killed).");
-	    }
-	    else
-	    {
-	        try
-	        {
-	            if (_winners.size() > 0)
-	            	Announcement.AnnounceEvents(_winners.get(0).getName()+ " wins the match! " + _topKills + " kills.");
-	            
-	            if (_winners.size() > 1)
-	            	Announcement.AnnounceEvents(_winners.get(1).getName()+ " is second! " + _top2Kills + " kills.");
-	            
-	            if (_winners.size() > 2)
-	            	Announcement.AnnounceEvents(_winners.get(2).getName()+ " is third! " + _top3Kills + " kills.");
-	            
-	            if (_winners.size() > 3)
-	            	Announcement.AnnounceEvents(_winners.get(3).getName()+ " is fourth! " + _top4Kills + " kills.");
-	            
-	            if (_winners.size() > 4)
-	            	Announcement.AnnounceEvents(_winners.get(4).getName()+ " is fifth! " + _top5Kills + " kills.");
-	            
-	            if (_winners.size() > 5)
-	            	Announcement.AnnounceEvents(_winners.get(5).getName()+ " is sixth! " + _top6Kills + " kills.");
-	            
-	            if (_winners.size() > 6)
-	            	Announcement.AnnounceEvents(_winners.get(6).getName()+ " is seventh! " + _top7Kills + " kills.");
-	            
-	            if (_winners.size() > 7)
-	            	Announcement.AnnounceEvents(_winners.get(7).getName()+ " is eighth! " + _top8Kills + " kills.");
-	            
-	            if (_winners.size() > 8)
-	            	Announcement.AnnounceEvents(_winners.get(8).getName()+ " is ninth! " + _top9Kills + " kills.");
-	            
-	            if (_winners.size() > 9)
-	            	Announcement.AnnounceEvents(_winners.get(9).getName()+ " is tenth! " + _top10Kills + " kills.");
-	            
-	            Announcement.AnnounceEvents("Top " + _winners.size() + " players are rewarded!");
-	        }
-	        catch (Exception e)
-	        {
-	            _log.warning("Error announcing winners: " + e.getMessage());
-	            Announcement.AnnounceEvents(_eventName + "(DM): Event finished. Players rewarded based on performance.");
-	        }
-	        
-	        rewardPlayer();
-	    }
-	    
-	    teleportFinish();
-	    
-	    // Abrir portas
-	    try
-	    {
-	        DoorData.getInstance().getDoor(24190001).openMe();
-	        DoorData.getInstance().getDoor(24190002).openMe();
-	        DoorData.getInstance().getDoor(24190003).openMe();
-	        DoorData.getInstance().getDoor(24190004).openMe();
-	    }
-	    catch (Exception e)
-	    {
-	        _log.warning("Error opening doors: " + e.getMessage());
-	    }
+		if (!finishEventOk())
+		{
+			_log.info("Engine[finishEvent]: finishEventOk() = false");
+			return;
+		}
+		
+		_started = false;
+		_aborted = false;
+		
+		unspawnEventNpc();
+		
+		processTopPlayer();
+		
+		if (_topKills == 0)
+		{
+			Announcement.AnnounceEvents(_eventName + "(DM): No players win the match(nobody killed).");
+		}
+		else
+		{
+			try
+			{
+				if (_winners.size() > 0)
+					Announcement.AnnounceEvents(_winners.get(0).getName() + " wins the match! " + _topKills + " kills.");
+				
+				if (_winners.size() > 1)
+					Announcement.AnnounceEvents(_winners.get(1).getName() + " is second! " + _top2Kills + " kills.");
+				
+				if (_winners.size() > 2)
+					Announcement.AnnounceEvents(_winners.get(2).getName() + " is third! " + _top3Kills + " kills.");
+				
+				if (_winners.size() > 3)
+					Announcement.AnnounceEvents(_winners.get(3).getName() + " is fourth! " + _top4Kills + " kills.");
+				
+				if (_winners.size() > 4)
+					Announcement.AnnounceEvents(_winners.get(4).getName() + " is fifth! " + _top5Kills + " kills.");
+				
+				if (_winners.size() > 5)
+					Announcement.AnnounceEvents(_winners.get(5).getName() + " is sixth! " + _top6Kills + " kills.");
+				
+				if (_winners.size() > 6)
+					Announcement.AnnounceEvents(_winners.get(6).getName() + " is seventh! " + _top7Kills + " kills.");
+				
+				if (_winners.size() > 7)
+					Announcement.AnnounceEvents(_winners.get(7).getName() + " is eighth! " + _top8Kills + " kills.");
+				
+				if (_winners.size() > 8)
+					Announcement.AnnounceEvents(_winners.get(8).getName() + " is ninth! " + _top9Kills + " kills.");
+				
+				if (_winners.size() > 9)
+					Announcement.AnnounceEvents(_winners.get(9).getName() + " is tenth! " + _top10Kills + " kills.");
+				
+				Announcement.AnnounceEvents("Top " + _winners.size() + " players are rewarded!");
+			}
+			catch (Exception e)
+			{
+				_log.warning("Error announcing winners: " + e.getMessage());
+				Announcement.AnnounceEvents(_eventName + "(DM): Event finished. Players rewarded based on performance.");
+			}
+			
+			rewardPlayer();
+		}
+		
+		teleportFinish();
+		
+		// Abrir portas
+		try
+		{
+			DoorData.getInstance().getDoor(24190001).openMe();
+			DoorData.getInstance().getDoor(24190002).openMe();
+			DoorData.getInstance().getDoor(24190003).openMe();
+			DoorData.getInstance().getDoor(24190004).openMe();
+		}
+		catch (Exception e)
+		{
+			_log.warning("Error opening doors: " + e.getMessage());
+		}
 	}
 	
 	/**
@@ -1342,85 +1349,85 @@ public class DM implements EventTask
 	 */
 	public static boolean addPlayerOk(Player eventPlayer)
 	{
-	    if (!checkMaxPlayers(_players.size()))
-	    {
-	        eventPlayer.sendMessage("Player limit exceeded, you cannot attend the event.");
-	        return false;
-	    }
-	    else if (eventPlayer.isInObserverMode())
-	    {
-	        eventPlayer.sendMessage("You can not do this in ObserverMode!");
-	        return false;
-	    }
-	    else if (eventPlayer._inEventTvT || eventPlayer._inEventCTF || eventPlayer._inEventHG || eventPlayer._inEventDomi || eventPlayer._inDiceEvent)
-	    {
-	        eventPlayer.sendMessage("You already participated in another event!");
-	        return false;
-	    }
-	    else if (Olympiad.getInstance().isRegistered(eventPlayer) || eventPlayer.isInOlympiadMode() || eventPlayer.getOlympiadGameId() > 0)
-	    {
-	        eventPlayer.sendMessage("You can't register while you are in olympiad!");
-	        return false;
-	    }
-	    else if ((eventPlayer.getClassId() == ClassId.BISHOP || eventPlayer.getClassId() == ClassId.CARDINAL || eventPlayer.getClassId() == ClassId.SHILLIEN_ELDER || eventPlayer.getClassId() == ClassId.SHILLIEN_SAINT || eventPlayer.getClassId() == ClassId.EVAS_SAINT || eventPlayer.getClassId() == ClassId.ELVEN_ELDER) && !eventPlayer.isGM())
-	    {
-	        eventPlayer.sendMessage("Class not allowed at events.");
-	        return false;
-	    }
-	    
-	    synchronized (_players)
-	    {
-	        for (Player player : _players)
-	        {
-	            if (player.getObjectId() == eventPlayer.getObjectId())
-	            {
-	                eventPlayer.sendMessage("You already participated in the event!");
-	                return false;
-	            }
-	            else if (player.getName().equalsIgnoreCase(eventPlayer.getName()))
-	            {
-	                eventPlayer.sendMessage("You already participated in the event!");
-	                return false;
-	            }
-	        }
-	        if (_players.contains(eventPlayer))
-	        {
-	            eventPlayer.sendMessage("You already participated in the event!");
-	            return false;
-	        }
-	    }
-	    
-	    // ===============================================
-	    // HWID CHECK - Prevent multiple characters per HWID
-	    // ===============================================
-	    String newHwid = eventPlayer.getHWID();
-	    
-	    if (Config.HWID_EVENTS_CHECK && !eventPlayer.isGM())
-	    {
-	        if (newHwid != null && !newHwid.equalsIgnoreCase("UNKNOWN"))
-	        {
-	            synchronized (_players)
-	            {
-	                for (Player existing : _players)
-	                {
-	                    if (existing == null)
-	                        continue;
-	                    
-	                    String existingHwid = existing.getHWID();
-	                    if (existingHwid == null || existingHwid.equalsIgnoreCase("UNKNOWN"))
-	                        continue;
-	                    
-	                    if (existingHwid.equalsIgnoreCase(newHwid))
-	                    {
-	                        eventPlayer.sendMessage("Another character with the same HWID is already registered in the event!");
-	                        return false;
-	                    }
-	                }
-	            }
-	        }
-	    }
-	    
-	    return true;
+		if (!checkMaxPlayers(_players.size()))
+		{
+			eventPlayer.sendMessage("Player limit exceeded, you cannot attend the event.");
+			return false;
+		}
+		else if (eventPlayer.isInObserverMode())
+		{
+			eventPlayer.sendMessage("You can not do this in ObserverMode!");
+			return false;
+		}
+		else if (eventPlayer._inEventTvT || eventPlayer._inEventCTF || eventPlayer._inEventHG || eventPlayer._inEventDomi || eventPlayer._inDiceEvent)
+		{
+			eventPlayer.sendMessage("You already participated in another event!");
+			return false;
+		}
+		else if (Olympiad.getInstance().isRegistered(eventPlayer) || eventPlayer.isInOlympiadMode() || eventPlayer.getOlympiadGameId() > 0)
+		{
+			eventPlayer.sendMessage("You can't register while you are in olympiad!");
+			return false;
+		}
+		else if ((eventPlayer.getClassId() == ClassId.BISHOP || eventPlayer.getClassId() == ClassId.CARDINAL || eventPlayer.getClassId() == ClassId.SHILLIEN_ELDER || eventPlayer.getClassId() == ClassId.SHILLIEN_SAINT || eventPlayer.getClassId() == ClassId.EVAS_SAINT || eventPlayer.getClassId() == ClassId.ELVEN_ELDER) && !eventPlayer.isGM())
+		{
+			eventPlayer.sendMessage("Class not allowed at events.");
+			return false;
+		}
+		
+		synchronized (_players)
+		{
+			for (Player player : _players)
+			{
+				if (player.getObjectId() == eventPlayer.getObjectId())
+				{
+					eventPlayer.sendMessage("You already participated in the event!");
+					return false;
+				}
+				else if (player.getName().equalsIgnoreCase(eventPlayer.getName()))
+				{
+					eventPlayer.sendMessage("You already participated in the event!");
+					return false;
+				}
+			}
+			if (_players.contains(eventPlayer))
+			{
+				eventPlayer.sendMessage("You already participated in the event!");
+				return false;
+			}
+		}
+		
+		// ===============================================
+		// HWID CHECK - Prevent multiple characters per HWID
+		// ===============================================
+		String newHwid = eventPlayer.getHWID();
+		
+		if (Config.HWID_EVENTS_CHECK && !eventPlayer.isGM() && !(eventPlayer instanceof FakePlayer))
+		{
+			if (newHwid != null && !newHwid.equalsIgnoreCase("UNKNOWN"))
+			{
+				synchronized (_players)
+				{
+					for (Player existing : _players)
+					{
+						if (existing == null)
+							continue;
+						
+						String existingHwid = existing.getHWID();
+						if (existingHwid == null || existingHwid.equalsIgnoreCase("UNKNOWN"))
+							continue;
+						
+						if (existingHwid.equalsIgnoreCase(newHwid))
+						{
+							eventPlayer.sendMessage("Another character with the same HWID is already registered in the event!");
+							return false;
+						}
+					}
+				}
+			}
+		}
+		
+		return true;
 	}
 	
 	/**
@@ -1794,28 +1801,28 @@ public class DM implements EventTask
 	 */
 	public static void addPlayer(Player player)
 	{
-	    if (!addPlayerOk(player))
-	        return;
-	    
-	    synchronized (_players)
-	    {
-	        _players.add(player);
-	        // Adicionar à lista de save para reconexão
-	        _savePlayers.add(player.getObjectId());
-	    }
-	    
-	    player._inEventDM = true;
-	    player._countDMkills = 0;
-	    player._countDMdies = 0;
-	    player._DMPos = 0;
-	    
-	    if (earlyBirdPlayers.size() < 15)
-	    {
-	        earlyBirdPlayers.add(player);
-	        player.sendMessage("Since you're one of the first 16 people to join this event, you'll be given extra more event reward.");
-	    }
-	    
-	    player.sendMessage("Your participation in the Death Match event has been approved.");
+		if (!addPlayerOk(player))
+			return;
+		
+		synchronized (_players)
+		{
+			_players.add(player);
+			// Adicionar à lista de save para reconexão
+			_savePlayers.add(player.getObjectId());
+		}
+		
+		player._inEventDM = true;
+		player._countDMkills = 0;
+		player._countDMdies = 0;
+		player._DMPos = 0;
+		
+		if (earlyBirdPlayers.size() < 15)
+		{
+			earlyBirdPlayers.add(player);
+			player.sendMessage("Since you're one of the first 16 people to join this event, you'll be given extra more event reward.");
+		}
+		
+		player.sendMessage("Your participation in the Death Match event has been approved.");
 	}
 	
 	/**
@@ -1824,60 +1831,60 @@ public class DM implements EventTask
 	 */
 	public static void removePlayer(Player player)
 	{
-	    if (player._inEventDM)
-	    {
-	        _log.info("Removing player " + player.getName() + " from DM event.");
-	        
-	        try
-	        {
-	            // Parar task anti-AFK
-	        	if (!player.isPhantom())
-	            	player.stopKickFromEventTask();
-	            
-	            // Restaurar aparência
-	            restorePlayerAppearance(player);
-	            
-	            // Remover das listas ativas
-	            synchronized (_players)
-	            {
-	                _players.remove(player);
-	                
-	                // Remover da lista de save
-	                Integer playerId = player.getObjectId();
-	                if (_savePlayers.contains(playerId))
-	                {
-	                    _savePlayers.remove(playerId);
-	                }
-	                
-	                // Remover de winners/losers se estiver lá
-	                _winners.remove(player);
-	                _losers.remove(player);
-	                _topPlayers.remove(player);
-	            }
-	            
-	            // Resetar todas as variáveis do jogador
-	            player._originalNameColorDM = 0;
-	            player._originalTitleDM = null;
-	            player._originalKarmaDM = 0;
-	            player._teamNameDM = "";
-	            player._countDMkills = 0;
-	            player._countDMdies = 0;
-	            player._DMPos = 0;
-	            player._inEventDM = false;
-	            player.setIsParalyzed(false);
-	            player.stopAbnormalEffect(AbnormalEffect.HOLD_2);
-	            
-	            // Remover de early birds
-	            earlyBirdPlayers.remove(player);
-	            
-	            player.sendMessage("Your participation in the Death Match event has been removed.");
-	            _log.info("Player " + player.getName() + " successfully removed from DM.");
-	        }
-	        catch (Exception e)
-	        {
-	            _log.warning("Error removing player " + player.getName() + " from DM: " + e.getMessage());
-	        }
-	    }
+		if (player._inEventDM)
+		{
+			_log.info("Removing player " + player.getName() + " from DM event.");
+			
+			try
+			{
+				// Parar task anti-AFK
+				if (!player.isPhantom())
+					player.stopKickFromEventTask();
+				
+				// Restaurar aparência
+				restorePlayerAppearance(player);
+				
+				// Remover das listas ativas
+				synchronized (_players)
+				{
+					_players.remove(player);
+					
+					// Remover da lista de save
+					Integer playerId = player.getObjectId();
+					if (_savePlayers.contains(playerId))
+					{
+						_savePlayers.remove(playerId);
+					}
+					
+					// Remover de winners/losers se estiver lá
+					_winners.remove(player);
+					_losers.remove(player);
+					_topPlayers.remove(player);
+				}
+				
+				// Resetar todas as variáveis do jogador
+				player._originalNameColorDM = 0;
+				player._originalTitleDM = null;
+				player._originalKarmaDM = 0;
+				player._teamNameDM = "";
+				player._countDMkills = 0;
+				player._countDMdies = 0;
+				player._DMPos = 0;
+				player._inEventDM = false;
+				player.setIsParalyzed(false);
+				player.stopAbnormalEffect(AbnormalEffect.HOLD_2);
+				
+				// Remover de early birds
+				earlyBirdPlayers.remove(player);
+				
+				player.sendMessage("Your participation in the Death Match event has been removed.");
+				_log.info("Player " + player.getName() + " successfully removed from DM.");
+			}
+			catch (Exception e)
+			{
+				_log.warning("Error removing player " + player.getName() + " from DM: " + e.getMessage());
+			}
+		}
 	}
 	
 	/**
@@ -1885,105 +1892,105 @@ public class DM implements EventTask
 	 */
 	public static void cleanDM()
 	{
-	    _log.info("Starting DM cleanup...");
-	    
-	    try
-	    {
-	        // Parar todas as tasks anti-AFK
-	        synchronized (_players)
-	        {
-	            for (Player player : _players)
-	            {
-	                if (player != null)
-	                {
-	                    try
-	                    {
-	                    	if (!player.isPhantom())
-	                    		player.stopKickFromEventTask();
-	                        
-	                        // Restaurar aparência
-	                        restorePlayerAppearance(player);
-	                        
-	                        // Resetar variáveis do evento
-	                        player._inEventDM = false;
-	                        player._teamNameDM = "";
-	                        player._countDMkills = 0;
-	                        player._countDMdies = 0;
-	                        player._DMPos = 0;
-	                        
-	                        // Resetar variáveis originais
-	                        player._originalNameColorDM = 0;
-	                        player._originalTitleDM = null;
-	                        player._originalKarmaDM = 0;
-	                    }
-	                    catch (Exception e)
-	                    {
-	                        _log.warning("Error cleaning player " + player.getName() + ": " + e.getMessage());
-	                    }
-	                }
-	            }
-	            
-	            _players.clear();
-	        }
-	        
-	        // Limpar todas as outras listas
-	        _savePlayers.clear();
-	        _winners.clear();
-	        _losers.clear();
-	        _topPlayers.clear();
-	        earlyBirdPlayers.clear();
-	        
-	        // Resetar contadores
-	        _topKills = 0;
-	        _top2Kills = 0;
-	        _top3Kills = 0;
-	        _top4Kills = 0;
-	        _top5Kills = 0;
-	        _top6Kills = 0;
-	        _top7Kills = 0;
-	        _top8Kills = 0;
-	        _top9Kills = 0;
-	        _top10Kills = 0;
-	        
-	        // Resetar flags
-	        _inProgress = false;
-	        _joining = false;
-	        _teleport = false;
-	        _started = false;
-	        _sitForced = false;
-	        _aborted = false;
-	        
-	        // Limpar NPC spawn
-	        try
-	        {
-	            unspawnEventNpc();
-	        }
-	        catch (Exception e)
-	        {
-	            _log.warning("Error unspawning NPC: " + e.getMessage());
-	        }
-	        
-	        DeathMatchAI.unspawnPhantoms();
-	        _log.info("DM cleanup completed.");
-	        
-	        // Recarregar dados
-	        loadData();
-	    }
-	    catch (Exception e)
-	    {
-	        _log.warning("Critical error in cleanDM: " + e.getMessage());
-	        e.printStackTrace();
-	        
-	        // Fallback: recarregar dados para restaurar estado
-	        try
-	        {
-	            loadData();
-	        }
-	        catch (Exception ex)
-	        {
-	            _log.warning("Failed to reload data: " + ex.getMessage());
-	        }
-	    }
+		_log.info("Starting DM cleanup...");
+		
+		try
+		{
+			// Parar todas as tasks anti-AFK
+			synchronized (_players)
+			{
+				for (Player player : _players)
+				{
+					if (player != null)
+					{
+						try
+						{
+							if (!player.isPhantom())
+								player.stopKickFromEventTask();
+							
+							// Restaurar aparência
+							restorePlayerAppearance(player);
+							
+							// Resetar variáveis do evento
+							player._inEventDM = false;
+							player._teamNameDM = "";
+							player._countDMkills = 0;
+							player._countDMdies = 0;
+							player._DMPos = 0;
+							
+							// Resetar variáveis originais
+							player._originalNameColorDM = 0;
+							player._originalTitleDM = null;
+							player._originalKarmaDM = 0;
+						}
+						catch (Exception e)
+						{
+							_log.warning("Error cleaning player " + player.getName() + ": " + e.getMessage());
+						}
+					}
+				}
+				
+				_players.clear();
+			}
+			
+			// Limpar todas as outras listas
+			_savePlayers.clear();
+			_winners.clear();
+			_losers.clear();
+			_topPlayers.clear();
+			earlyBirdPlayers.clear();
+			
+			// Resetar contadores
+			_topKills = 0;
+			_top2Kills = 0;
+			_top3Kills = 0;
+			_top4Kills = 0;
+			_top5Kills = 0;
+			_top6Kills = 0;
+			_top7Kills = 0;
+			_top8Kills = 0;
+			_top9Kills = 0;
+			_top10Kills = 0;
+			
+			// Resetar flags
+			_inProgress = false;
+			_joining = false;
+			_teleport = false;
+			_started = false;
+			_sitForced = false;
+			_aborted = false;
+			
+			// Limpar NPC spawn
+			try
+			{
+				unspawnEventNpc();
+			}
+			catch (Exception e)
+			{
+				_log.warning("Error unspawning NPC: " + e.getMessage());
+			}
+			
+			DeathMatchAI.unspawnPhantoms();
+			_log.info("DM cleanup completed.");
+			
+			// Recarregar dados
+			loadData();
+		}
+		catch (Exception e)
+		{
+			_log.warning("Critical error in cleanDM: " + e.getMessage());
+			e.printStackTrace();
+			
+			// Fallback: recarregar dados para restaurar estado
+			try
+			{
+				loadData();
+			}
+			catch (Exception ex)
+			{
+				_log.warning("Failed to reload data: " + ex.getMessage());
+			}
+		}
 	}
 	
 	/**
@@ -2102,28 +2109,28 @@ public class DM implements EventTask
 	
 	public static void restorePlayerAppearance(Player player)
 	{
-	    if (player == null)
-	        return;
-	    
-	    // Restaurar cor original
-	    if (player._originalNameColorDM != 0)
-	    {
-	        player.getAppearance().setNameColor(player._originalNameColorDM);
-	    }
-	    
-	    // Restaurar título original
-	    if (player._originalTitleDM != null)
-	    {
-	        player.setTitle(player._originalTitleDM);
-	    }
-	    
-	    // Restaurar karma original
-	    if (player._originalKarmaDM != 0)
-	    {
-	        player.setKarma(player._originalKarmaDM);
-	    }
-	    
-	    player.broadcastUserInfo();
+		if (player == null)
+			return;
+		
+		// Restaurar cor original
+		if (player._originalNameColorDM != 0)
+		{
+			player.getAppearance().setNameColor(player._originalNameColorDM);
+		}
+		
+		// Restaurar título original
+		if (player._originalTitleDM != null)
+		{
+			player.setTitle(player._originalTitleDM);
+		}
+		
+		// Restaurar karma original
+		if (player._originalKarmaDM != 0)
+		{
+			player.setKarma(player._originalKarmaDM);
+		}
+		
+		player.broadcastUserInfo();
 	}
 	
 	static Calendar now = Calendar.getInstance();
@@ -2267,26 +2274,26 @@ public class DM implements EventTask
 	 */
 	public static void onDisconnect(Player player)
 	{
-	    if (player._inEventDM)
-	    {
-	        try
-	        {
-	            if (player.isKickProtection())
-	            {
-	                if (DM._savePlayers.contains(player.getObjectId()))
-	                    DM._savePlayers.remove(player.getObjectId());
-	            }
-	            
-	            removePlayer(player);
-	            
-	            if (_started || _teleport)
-	                player.teleToLocation((-82056 + Rnd.get(-250, 250)), (150856 + Rnd.get(-250, 250)), -3120, 0);
-	        }
-	        catch (Exception e)
-	        {
-	            _log.warning("Error in onDisconnect for player " + player.getName() + ": " + e.getMessage());
-	        }
-	    }
+		if (player._inEventDM)
+		{
+			try
+			{
+				if (player.isKickProtection())
+				{
+					if (DM._savePlayers.contains(player.getObjectId()))
+						DM._savePlayers.remove(player.getObjectId());
+				}
+				
+				removePlayer(player);
+				
+				if (_started || _teleport)
+					player.teleToLocation((-82056 + Rnd.get(-250, 250)), (150856 + Rnd.get(-250, 250)), -3120, 0);
+			}
+			catch (Exception e)
+			{
+				_log.warning("Error in onDisconnect for player " + player.getName() + ": " + e.getMessage());
+			}
+		}
 	}
 	
 	/**
@@ -2295,29 +2302,29 @@ public class DM implements EventTask
 	 */
 	public static void kickPlayerFromDM(Player playerToKick)
 	{
-	    if (playerToKick == null)
-	        return;
-	    
-	    if (_joining)
-	    {
-	        synchronized (_players)
-	        {
-	            _players.remove(playerToKick);
-	            playerToKick._inEventDM = false;
-	            playerToKick._teamNameDM = "";
-	            playerToKick._countDMkills = 0;
-	            playerToKick._countDMdies = 0;
-	        }
-	    }
-	    else if (_started || _teleport)
-	    {
-	        removePlayer(playerToKick);
-	        if (playerToKick.isOnline())
-	        {
-	            playerToKick.sendMessage("You have been kicked from the Death Match.");
-	            playerToKick.teleToLocation((-82056 + Rnd.get(-250, 250)), (150856 + Rnd.get(-250, 250)), -3120, 0);
-	        }
-	    }
+		if (playerToKick == null)
+			return;
+		
+		if (_joining)
+		{
+			synchronized (_players)
+			{
+				_players.remove(playerToKick);
+				playerToKick._inEventDM = false;
+				playerToKick._teamNameDM = "";
+				playerToKick._countDMkills = 0;
+				playerToKick._countDMdies = 0;
+			}
+		}
+		else if (_started || _teleport)
+		{
+			removePlayer(playerToKick);
+			if (playerToKick.isOnline())
+			{
+				playerToKick.sendMessage("You have been kicked from the Death Match.");
+				playerToKick.teleToLocation((-82056 + Rnd.get(-250, 250)), (150856 + Rnd.get(-250, 250)), -3120, 0);
+			}
+		}
 	}
 	
 	/**
@@ -2428,80 +2435,80 @@ public class DM implements EventTask
 	
 	public static void processTopPlayer()
 	{
-	    // Limpar listas antes de processar
-	    _winners.clear();
-	    _topKills = 0;
-	    _top2Kills = 0;
-	    _top3Kills = 0;
-	    _top4Kills = 0;
-	    _top5Kills = 0;
-	    _top6Kills = 0;
-	    _top7Kills = 0;
-	    _top8Kills = 0;
-	    _top9Kills = 0;
-	    _top10Kills = 0;
-	    
-	    // Ordenar jogadores por kills
-	    synchronized (_players)
-	    {
-	        ArrayList<Player> sortedPlayers = new ArrayList<>(_players);
-	        sortedPlayers.sort(comparePlayersScore);
-	        
-	        // Adicionar até 10 vencedores
-	        for (int i = 0; i < Math.min(10, sortedPlayers.size()); i++)
-	        {
-	            Player player = sortedPlayers.get(i);
-	            if (player != null)
-	            {
-	                _winners.add(player);
-	                
-	                // Atualizar contadores de kills
-	                switch (i)
-	                {
-	                    case 0:
-	                        _topKills = player._countDMkills;
-	                        break;
-	                    case 1:
-	                        _top2Kills = player._countDMkills;
-	                        break;
-	                    case 2:
-	                        _top3Kills = player._countDMkills;
-	                        break;
-	                    case 3:
-	                        _top4Kills = player._countDMkills;
-	                        break;
-	                    case 4:
-	                        _top5Kills = player._countDMkills;
-	                        break;
-	                    case 5:
-	                        _top6Kills = player._countDMkills;
-	                        break;
-	                    case 6:
-	                        _top7Kills = player._countDMkills;
-	                        break;
-	                    case 7:
-	                        _top8Kills = player._countDMkills;
-	                        break;
-	                    case 8:
-	                        _top9Kills = player._countDMkills;
-	                        break;
-	                    case 9:
-	                        _top10Kills = player._countDMkills;
-	                        break;
-	                }
-	            }
-	        }
-	        
-	        // Preencher _topPlayers com os melhores
-	        _topPlayers.clear();
-	        for (int i = 0; i < Math.min(_countOfShownTopPlayers, sortedPlayers.size()); i++)
-	        {
-	            if (sortedPlayers.get(i) != null)
-	            {
-	                _topPlayers.add(sortedPlayers.get(i));
-	            }
-	        }
-	    }
+		// Limpar listas antes de processar
+		_winners.clear();
+		_topKills = 0;
+		_top2Kills = 0;
+		_top3Kills = 0;
+		_top4Kills = 0;
+		_top5Kills = 0;
+		_top6Kills = 0;
+		_top7Kills = 0;
+		_top8Kills = 0;
+		_top9Kills = 0;
+		_top10Kills = 0;
+		
+		// Ordenar jogadores por kills
+		synchronized (_players)
+		{
+			ArrayList<Player> sortedPlayers = new ArrayList<>(_players);
+			sortedPlayers.sort(comparePlayersScore);
+			
+			// Adicionar até 10 vencedores
+			for (int i = 0; i < Math.min(10, sortedPlayers.size()); i++)
+			{
+				Player player = sortedPlayers.get(i);
+				if (player != null)
+				{
+					_winners.add(player);
+					
+					// Atualizar contadores de kills
+					switch (i)
+					{
+						case 0:
+							_topKills = player._countDMkills;
+							break;
+						case 1:
+							_top2Kills = player._countDMkills;
+							break;
+						case 2:
+							_top3Kills = player._countDMkills;
+							break;
+						case 3:
+							_top4Kills = player._countDMkills;
+							break;
+						case 4:
+							_top5Kills = player._countDMkills;
+							break;
+						case 5:
+							_top6Kills = player._countDMkills;
+							break;
+						case 6:
+							_top7Kills = player._countDMkills;
+							break;
+						case 7:
+							_top8Kills = player._countDMkills;
+							break;
+						case 8:
+							_top9Kills = player._countDMkills;
+							break;
+						case 9:
+							_top10Kills = player._countDMkills;
+							break;
+					}
+				}
+			}
+			
+			// Preencher _topPlayers com os melhores
+			_topPlayers.clear();
+			for (int i = 0; i < Math.min(_countOfShownTopPlayers, sortedPlayers.size()); i++)
+			{
+				if (sortedPlayers.get(i) != null)
+				{
+					_topPlayers.add(sortedPlayers.get(i));
+				}
+			}
+		}
 	}
 	
 	final public static void onDeath(final Player player, final Creature killa)

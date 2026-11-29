@@ -51,11 +51,15 @@ public class KillTheBossAI
 			for (int i = 0; i < count; i++)
 			{
 				final FakePlayer fake = FakePlayerManager.spawnEventPlayer(npc[0] + Rnd.get(-150, 150), npc[1] + Rnd.get(-150, 150), npc[2]);
+				
+				if (fake == null)
+					break; // no bot available
+				
 				fake.setFakeKTBEvent(true);
 
 				if (!KTBEvent.addParticipant(fake))
 				{
-					fake.despawnPlayer();
+					FakePlayerManager.rejectEventPlayer(fake);
 					continue;
 				}
 

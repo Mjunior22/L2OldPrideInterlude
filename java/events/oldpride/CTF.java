@@ -70,8 +70,6 @@ import events.manager.oldpride.EventTask;
 import events.manager.oldpride.GlobalVariablesHolder;
 import phantom.FakePlayer;
 import phantom.FakePlayerConfig;
-import phantom.FakePlayerManager;
-import phantom.ai.autospawn.AutoSpawnAI;
 import phantom.ai.event.CaptureTheFlagAI;
 
 /**
@@ -832,7 +830,6 @@ public class CTF implements EventTask
 		
 		if (FakePlayerConfig.ALLOW_FAKE_PLAYER_AUTO_SPAWN)
 		{
-			FakePlayerManager.startPvPBots();
 			CaptureTheFlagAI.spawnPhantoms();
 		}
 		
@@ -866,7 +863,6 @@ public class CTF implements EventTask
 				if (FakePlayerConfig.ALLOW_FAKE_PLAYER_CTF)
 				{
 					ThreadPool.schedule(() -> CaptureTheFlagAI.unspawnPhantoms(), 10 * 1000);
-					ThreadPool.schedule(() -> AutoSpawnAI.unspawnPhantoms(), 60 * 1000);
 				}
 				
 				return false;
@@ -893,7 +889,6 @@ public class CTF implements EventTask
 				if (FakePlayerConfig.ALLOW_FAKE_PLAYER_CTF)
 				{
 					ThreadPool.schedule(() -> CaptureTheFlagAI.unspawnPhantoms(), 10 * 1000);
-					ThreadPool.schedule(() -> AutoSpawnAI.unspawnPhantoms(), 60 * 1000);
 				}
 				return false;
 			}
@@ -1238,7 +1233,6 @@ public class CTF implements EventTask
 								if (FakePlayerConfig.ALLOW_FAKE_PLAYER_CTF)
 								{
 									ThreadPool.schedule(() -> CaptureTheFlagAI.unspawnPhantoms(), 10 * 1000);
-									ThreadPool.schedule(() -> AutoSpawnAI.unspawnPhantoms(), 60 * 1000);
 								}
 							}
 							else

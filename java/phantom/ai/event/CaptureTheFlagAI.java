@@ -24,11 +24,19 @@ public class CaptureTheFlagAI
 		if (!Config.ENABLE_FAKE_EVENT)
 			return false;
 		
+		// Only TvT, DM and KTB use the roster for now (see FakeRoster.properties).
+		if (!phantom.roster.FakeRosterConfig.BOTS_IN_CTF)
+			return false;
+		
 		try
 		{
 			for (int i = 0; i <_ctfFakesCount; i++)
 			{
 				FakePlayer fakeSoloPlayer = FakePlayerManager.spawnEventPlayer(0,0,0);
+				
+				if (fakeSoloPlayer == null)
+					break; // no bot available
+				
 				fakeSoloPlayer.setFakeEvent(true);
 				fakeSoloPlayer.assignDefaultAI();
 				

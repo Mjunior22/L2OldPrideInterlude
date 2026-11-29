@@ -4,7 +4,6 @@ import net.sf.l2j.gameserver.data.SpawnTable;
 import net.sf.l2j.gameserver.handler.IAdminCommandHandler;
 import net.sf.l2j.gameserver.instancemanager.RaidBossSpawnManager;
 import net.sf.l2j.gameserver.model.L2Spawn;
-import net.sf.l2j.gameserver.model.World;
 import net.sf.l2j.gameserver.model.WorldObject;
 import net.sf.l2j.gameserver.model.actor.Npc;
 import net.sf.l2j.gameserver.model.actor.instance.Player;
@@ -12,7 +11,7 @@ import net.sf.l2j.gameserver.network.SystemMessageId;
 
 import phantom.FakePlayer;
 import phantom.FakePlayerManager;
-import phantom.ai.autospawn.AutoSpawnAI;
+import phantom.roster.FakeRoster;
 
 /**
  * This class handles following admin commands: - delete = deletes target
@@ -33,18 +32,13 @@ public class AdminDelete implements IAdminCommandHandler
 		
 		else if (command.startsWith("admin_unspawnpvp"))
 		{
-			// getFakePlayers() only returns FakePlayer instances (the old loop cast every Player, including the GM, to FakePlayer)
-			// and also covers phantoms spawned by //spawnclass, which are not in AutoSpawnAI._pvpFakes.
+			// Stops the PvP check too, otherwise the bots would come back in a few seconds (//spawnpvp or //robot pvp start brings them back).
 			int count = 0;
 			for (FakePlayer fake : FakePlayerManager.getFakePlayers())
-			{
 				if (fake.isFakePvp())
-				{
-					fake.despawnPlayer();
 					count++;
-				}
-			}
-			AutoSpawnAI._pvpFakes.clear();
+			
+			FakeRoster.getInstance().stopPvp();
 			activeChar.sendMessage("Despawned " + count + " PvP phantoms.");
 		}
 		

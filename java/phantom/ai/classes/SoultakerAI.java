@@ -41,8 +41,7 @@ public class SoultakerAI extends CombatAI
 		List<OffensiveSpell> _offensiveSpells = new ArrayList<>();
 		_offensiveSpells.add(new OffensiveSpell(1343, 1));
 		_offensiveSpells.add(new OffensiveSpell(1336, 2));
-		_offensiveSpells.add(new OffensiveSpell(1381, 3));
-		_offensiveSpells.add(new OffensiveSpell(1148, 4));
+		_offensiveSpells.add(new OffensiveSpell(1148, 3));
 		return _offensiveSpells; 
 	}
 
