@@ -6,6 +6,7 @@ import net.sf.l2j.gameserver.communitybbs.Manager.ClanBBSManager;
 import net.sf.l2j.gameserver.communitybbs.Manager.FriendsBBSManager;
 import net.sf.l2j.gameserver.communitybbs.Manager.MailBBSManager;
 import net.sf.l2j.gameserver.communitybbs.Manager.PostBBSManager;
+import net.sf.l2j.gameserver.communitybbs.Manager.RankingBBSManager;
 import net.sf.l2j.gameserver.communitybbs.Manager.RegionBBSManager;
 import net.sf.l2j.gameserver.communitybbs.Manager.TopBBSManager;
 import net.sf.l2j.gameserver.communitybbs.Manager.TopicBBSManager;
@@ -40,6 +41,8 @@ public class CommunityBoard
 			TopBBSManager.getInstance().parseCmd(command, activeChar);
 		else if (command.startsWith("_bbsloc"))
 			RegionBBSManager.getInstance().parseCmd(command, activeChar);
+		else if (command.startsWith("_bbsgetfav"))
+			RankingBBSManager.getInstance().parseCmd(command, activeChar);
 		else if (command.startsWith("_bbsclan"))
 			ClanBBSManager.getInstance().parseCmd(command, activeChar);
 		else if (command.startsWith("_bbsmemo"))

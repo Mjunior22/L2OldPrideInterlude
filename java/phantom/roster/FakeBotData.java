@@ -1,5 +1,7 @@
 package phantom.roster;
 
+import net.sf.l2j.commons.random.Rnd;
+
 /**
  * @author Junior
  */
@@ -20,6 +22,11 @@ public final class FakeBotData
 	public final String gearSet;
 	public final String grade;
 	public final int enchant;
+	/** Enchant per kind of item; -1 = use {@link #enchant}. Set after loading (columns enchant_weapon / enchant_armor / enchant_jewel / enchant_tattoo). */
+	public int enchantWeapon = -1;
+	public int enchantArmor = -1;
+	public int enchantJewel = -1;
+	public int enchantTattoo = -1;
 	public final boolean pvp;
 	public final boolean events;
 	public final int clanId;
@@ -28,6 +35,29 @@ public final class FakeBotData
 	public final int peaceX;
 	public final int peaceY;
 	public final int peaceZ;
+	
+	/** @param kind WEAPON, ARMOR, JEWEL or TATTOO @return the enchant this bot wears on that kind of item 
+	 * @return */
+	public int enchantFor(String kind)
+	{
+		final int v;
+		switch (kind)
+		{
+			case "WEAPON":
+				v = enchantWeapon;
+				break;
+			case "JEWEL":
+				v = enchantJewel;
+				break;
+			case "TATTOO":
+				v = enchantTattoo;
+				break;
+			default:
+				v = enchantArmor;
+				break;
+		}
+		return v >= 0 ? v : enchant;
+	}
 	
 	public FakeBotData(int slot, int objectId, String name, String title, int classId, int level, int sex, int face, int hairStyle, int hairColor, String nameColor, String titleColor, String gearSet, String grade, int enchant, boolean pvp, boolean events, int clanId, boolean peace, int peaceX, int peaceY, int peaceZ)
 	{

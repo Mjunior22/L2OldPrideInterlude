@@ -26,6 +26,9 @@ import net.sf.l2j.gameserver.data.xml.MapRegionData.TeleportType;
 import net.sf.l2j.gameserver.data.xml.PlayerData;
 import net.sf.l2j.gameserver.idfactory.IdFactory;
 import net.sf.l2j.gameserver.model.World;
+import net.sf.l2j.gameserver.model.item.instance.ItemInstance;
+import net.sf.l2j.gameserver.model.item.kind.Item;
+import net.sf.l2j.gameserver.model.item.kind.Weapon;
 import net.sf.l2j.gameserver.model.zone.ZoneId;
 import net.sf.l2j.gameserver.network.L2GameClient;
 import net.sf.l2j.gameserver.network.L2GameClient.GameClientState;
@@ -53,6 +56,9 @@ public class FakeRoster
 	/** slot -> time until which an event cannot pick this bot again (it was refused by an event). */
 	private final Map<Integer, Long> _rejectedUntil = new ConcurrentHashMap<>();
 	
+	/** item_id -> WEAPON / ARMOR / JEWEL / TATTOO, only for the items marked in fake_gear_sets.kind (the rest is detected from the item). */
+	private final Map<Integer, String> _kindOverride = new ConcurrentHashMap<>();
+	
 	private ScheduledFuture<?> _pvpTask;
 	private ScheduledFuture<?> _peaceTask;
 	
@@ -68,16 +74,26 @@ public class FakeRoster
 		
 		_bots.clear();
 		_gear.clear();
+		_kindOverride.clear();
 		_rejectedUntil.clear();
 		
 		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
 			// Gear sets.
-			try (PreparedStatement ps = con.prepareStatement("SELECT gear_set, grade, item_id FROM fake_gear_sets ORDER BY id");
+			try (PreparedStatement ps = con.prepareStatement("SELECT * FROM fake_gear_sets ORDER BY id");
 				ResultSet rs = ps.executeQuery())
 			{
+				// The kind column is optional (sql/fake_players_enchants.sql adds it).
+				final boolean hasKind = hasColumn(rs, "kind");
 				while (rs.next())
-					_gear.computeIfAbsent(gearKey(rs.getString("gear_set"), rs.getString("grade")), k -> new ArrayList<>()).add(rs.getInt("item_id"));
+				{
+					final int itemId = rs.getInt("item_id");
+					_gear.computeIfAbsent(gearKey(rs.getString("gear_set"), rs.getString("grade")), k -> new ArrayList<>()).add(itemId);
+					
+					final String kind = hasKind ? rs.getString("kind") : null;
+					if (kind != null && !kind.trim().isEmpty())
+						_kindOverride.put(itemId, kind.trim().toUpperCase());
+				}
 			}
 			
 			// Bots.
@@ -87,13 +103,22 @@ public class FakeRoster
 			{
 				// The peace columns are optional (sql/fake_players_peace.sql adds them): an old table still loads.
 				final boolean hasPeace = hasColumn(rs, "peace");
+				final boolean hasEnchants = hasColumn(rs, "enchant_weapon");
 				while (rs.next())
 				{
 					final boolean peace = hasPeace && rs.getBoolean("peace");
 					final int px = hasPeace && rs.getInt("peace_x") != 0 ? rs.getInt("peace_x") : FakeRosterConfig.PEACE_X;
 					final int py = hasPeace && rs.getInt("peace_y") != 0 ? rs.getInt("peace_y") : FakeRosterConfig.PEACE_Y;
 					final int pz = hasPeace && rs.getInt("peace_z") != 0 ? rs.getInt("peace_z") : FakeRosterConfig.PEACE_Z;
-					loaded.add(new FakeBotData(rs.getInt("slot"), rs.getInt("obj_id"), rs.getString("char_name"), rs.getString("title"), rs.getInt("class_id"), rs.getInt("level"), rs.getInt("sex"), rs.getInt("face"), rs.getInt("hair_style"), rs.getInt("hair_color"), rs.getString("name_color"), rs.getString("title_color"), rs.getString("gear_set"), rs.getString("grade"), rs.getInt("enchant"), rs.getBoolean("pvp"), rs.getBoolean("events"), rs.getInt("clan_id"), peace, px, py, pz));
+					final FakeBotData bd = new FakeBotData(rs.getInt("slot"), rs.getInt("obj_id"), rs.getString("char_name"), rs.getString("title"), rs.getInt("class_id"), rs.getInt("level"), rs.getInt("sex"), rs.getInt("face"), rs.getInt("hair_style"), rs.getInt("hair_color"), rs.getString("name_color"), rs.getString("title_color"), rs.getString("gear_set"), rs.getString("grade"), rs.getInt("enchant"), rs.getBoolean("pvp"), rs.getBoolean("events"), rs.getInt("clan_id"), peace, px, py, pz);
+					if (hasEnchants)
+					{
+						bd.enchantWeapon = rs.getInt("enchant_weapon");
+						bd.enchantArmor = rs.getInt("enchant_armor");
+						bd.enchantJewel = rs.getInt("enchant_jewel");
+						bd.enchantTattoo = rs.getInt("enchant_tattoo");
+					}
+					loaded.add(bd);
 				}
 			}
 			
@@ -512,6 +537,25 @@ public class FakeRoster
 		
 		final FakeBotData d = _bots.get(slot);
 		return d != null && d.peace ? "peace" : "free";
+	}
+	
+	/** @param d 
+	 * @param item 
+	 * @return the enchant this bot gets on this item: weapon, armor, jewelry (neck, ears, rings) or tattoo, each with its own column; -1 columns fall back to `enchant`. */
+	public int enchantFor(FakeBotData d, ItemInstance item)
+	{
+		String kind = _kindOverride.get(item.getItemId());
+		if (kind == null)
+		{
+			final Item template = item.getItem();
+			if (template instanceof Weapon)
+				kind = "WEAPON";
+			else if ((template.getBodyPart() & (Item.SLOT_R_EAR | Item.SLOT_L_EAR | Item.SLOT_NECK | Item.SLOT_R_FINGER | Item.SLOT_L_FINGER)) != 0)
+				kind = "JEWEL";
+			else
+				kind = "ARMOR";
+		}
+		return d.enchantFor(kind);
 	}
 	
 	private static boolean hasColumn(ResultSet rs, String column) throws java.sql.SQLException

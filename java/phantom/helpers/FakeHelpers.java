@@ -41,6 +41,7 @@ import phantom.ai.classes.SwordMuseAI;
 import phantom.ai.classes.TitanAI;
 import phantom.ai.classes.WindRiderAI;
 import phantom.roster.FakeBotData;
+import phantom.roster.FakeRoster;
 
 public class FakeHelpers
 {
@@ -100,7 +101,7 @@ public class FakeHelpers
 			if (item == null)
 				continue;
 			
-			item.setEnchantLevel(d.enchant);
+			item.setEnchantLevel(FakeRoster.getInstance().enchantFor(d, item));
 			
 			player.getInventory().equipItemAndRecord(item);
 			player.getInventory().reloadEquippedItems();

@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Logger;
 
-import net.sf.l2j.Config;
 import net.sf.l2j.commons.random.Rnd;
 
 import net.sf.l2j.gameserver.model.actor.instance.Player;
@@ -14,6 +13,7 @@ import events.oldpride.DM;
 import phantom.FakePlayer;
 import phantom.FakePlayerConfig;
 import phantom.FakePlayerManager;
+import phantom.roster.FakeRosterConfig;
 
 /**
  * Phantoms for the DM event. DM.startTeleport() calls spawnPhantoms() right before the minimum-players check, and DM.cleanDM() calls unspawnPhantoms().
@@ -30,23 +30,13 @@ public class DeathMatchAI
 	{
 		final Logger LOG = Logger.getLogger(DeathMatchAI.class.getName());
 		
-		// Master switch of the event phantoms (EnableFakeEvent).
-		if (!Config.ENABLE_FAKE_EVENT)
-		{
-			LOG.info("DM phantoms: EnableFakeEvent is false.");
-			return false;
-		}
-		
 		try
 		{
 			// Leftovers of a previous run.
 			unspawnPhantoms();
 			
-			if (countRealParticipants() == 0)
-			{
-				LOG.info("DM phantoms: no real player registered, no bots requested.");
+			if (!FakeRosterConfig.EVENTS_WITHOUT_REAL_PLAYERS && countRealParticipants() == 0)
 				return false;
-			}
 			
 			final int min = FakePlayerConfig.DM_FAKE_PLAYER_COUNT_MIN;
 			final int max = FakePlayerConfig.DM_FAKE_PLAYER_COUNT_MAX;

@@ -183,6 +183,6 @@ public class AdminFakePlayers implements IAdminCommandHandler
 		activeChar.sendMessage("Fake players: " + roster.getBots().size() + " in the roster, " + FakePlayerManager.getFakePlayersCount() + " in the world, PvP " + (roster.isPvpRunning() ? "ON" : "OFF") + ".");
 		
 		for (FakeBotData d : roster.getBots())
-			activeChar.sendMessage("[" + d.slot + "] " + d.name + " - " + roster.getState(d.slot) + " (pvp=" + (d.pvp ? 1 : 0) + ", peace=" + (d.peace ? 1 : 0) + ", events=" + (d.events ? 1 : 0) + ", grade " + d.grade + " +" + d.enchant + ")");
+			activeChar.sendMessage("[" + d.slot + "] " + d.name + " - " + roster.getState(d.slot) + " (pvp=" + (d.pvp ? 1 : 0) + ", peace=" + (d.peace ? 1 : 0) + ", events=" + (d.events ? 1 : 0) + ", grade " + d.grade + ", enchant weapon/armor/jewel/tattoo +" + d.enchantFor("WEAPON") + "/" + d.enchantFor("ARMOR") + "/" + d.enchantFor("JEWEL") + "/" + d.enchantFor("TATTOO") + ")");
 	}
 }

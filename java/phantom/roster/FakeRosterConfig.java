@@ -24,6 +24,9 @@ public class FakeRosterConfig
 	/** Max bots spawned per check (avoids a burst of 20 spawns at once). */
 	public static int PVP_SPAWN_PER_CHECK = 5;
 	
+	/** true = the events start with bots even when no real player registered (the bots fill the minimum). false = at least one real player is needed. */
+	public static boolean EVENTS_WITHOUT_REAL_PLAYERS = true;
+	
 	/** Events that use roster bots. TvT, DM and KTB are always on; the others are off for now. */
 	public static boolean BOTS_IN_CTF = false;
 	public static boolean BOTS_IN_DICE = false;
@@ -64,6 +67,7 @@ public class FakeRosterConfig
 		PVP_START_DELAY = Math.max(0, getInt(p, "PvpStartDelay", PVP_START_DELAY));
 		PVP_CHECK_SECONDS = Math.max(2, getInt(p, "PvpCheckSeconds", PVP_CHECK_SECONDS));
 		PVP_SPAWN_PER_CHECK = Math.max(1, getInt(p, "PvpSpawnPerCheck", PVP_SPAWN_PER_CHECK));
+		EVENTS_WITHOUT_REAL_PLAYERS = Boolean.parseBoolean(p.getProperty("EventsWithoutRealPlayers", "true").trim());
 		BOTS_IN_CTF = Boolean.parseBoolean(p.getProperty("BotsInCTF", "false").trim());
 		BOTS_IN_DICE = Boolean.parseBoolean(p.getProperty("BotsInDice", "false").trim());
 		BOTS_IN_DOMINATION = Boolean.parseBoolean(p.getProperty("BotsInDomination", "false").trim());

@@ -14,6 +14,7 @@ import events.oldpride.TvT;
 import phantom.FakePlayer;
 import phantom.FakePlayerConfig;
 import phantom.FakePlayerManager;
+import phantom.roster.FakeRosterConfig;
 
 /**
  * Phantoms for the TvT event. TvT.startTeleport() calls spawnPhantoms() right before the minimum-players check, and TvT.cleanTvT() calls unspawnPhantoms().
@@ -28,16 +29,12 @@ public class TeamVsTeamAI
 	 */
 	public static synchronized boolean spawnPhantoms()
 	{
-		// Master switch of the event phantoms (EnableFakeEvent).
-		if (!Config.ENABLE_FAKE_EVENT)
-			return false;
-		
 		try
 		{
 			// Leftovers of a previous run.
 			unspawnPhantoms();
 
-			if (countRealParticipants() == 0)
+			if (!FakeRosterConfig.EVENTS_WITHOUT_REAL_PLAYERS && countRealParticipants() == 0)
 				return false;
 
 			final int min = FakePlayerConfig.TVT_FAKE_PLAYER_COUNT_MIN;

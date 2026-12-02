@@ -14786,17 +14786,17 @@ public class Player extends Playable
 		{
 			return false;
 		}
-		if (TvT._started)
-		{
-			for (int i = 0; i < TvT._teamsX.size(); i++)
-			{
-				if (isInsideRadius(TvT._teamsX.get(i), TvT._teamsY.get(i), 100, false))
-				{
-					if (_inEventTvT && _teamNameTvT.equalsIgnoreCase(TvT._teams.get(i)))
-						return true;
-				}
-			}
-		}
+//		if (TvT._started)
+//		{
+//			for (int i = 0; i < TvT._teamsX.size(); i++)
+//			{
+//				if (isInsideRadius(TvT._teamsX.get(i), TvT._teamsY.get(i), 100, false))
+//				{
+//					if (_inEventTvT && _teamNameTvT.equalsIgnoreCase(TvT._teams.get(i)))
+//						return true;
+//				}
+//			}
+//		}
 		if (Domination._started)
 		{
 			if (!_inEventDomi)

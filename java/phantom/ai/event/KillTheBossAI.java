@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import net.sf.l2j.Config;
 import net.sf.l2j.commons.random.Rnd;
 
 import net.sf.l2j.gameserver.model.actor.instance.Player;
@@ -15,6 +14,7 @@ import events.oldpride.ktb.KTBEvent;
 import phantom.FakePlayer;
 import phantom.FakePlayerConfig;
 import phantom.FakePlayerManager;
+import phantom.roster.FakeRosterConfig;
 
 /**
  * Phantoms for the Kill The Boss event. KTBEvent.startFight() calls spawnPhantoms() right before the minimum-players check, and KTBEvent.stopFight() calls unspawnPhantoms().
@@ -31,16 +31,12 @@ public class KillTheBossAI
 	 */
 	public static synchronized boolean spawnPhantoms()
 	{
-		// Master switch of the event phantoms (EnableFakeEvent).
-		if (!Config.ENABLE_FAKE_EVENT)
-			return false;
-		
 		try
 		{
 			// Leftovers of a previous run.
 			unspawnPhantoms();
 
-			if (countRealParticipants() == 0)
+			if (!FakeRosterConfig.EVENTS_WITHOUT_REAL_PLAYERS && countRealParticipants() == 0)
 				return false;
 
 			final int min = FakePlayerConfig.KTB_FAKE_PLAYER_COUNT_MIN;

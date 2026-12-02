@@ -2,6 +2,7 @@ package net.sf.l2j.gameserver.communitybbs.Manager;
 
 import java.text.SimpleDateFormat;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.StringTokenizer;
 
 import net.sf.l2j.commons.lang.StringUtil;
@@ -30,18 +31,35 @@ public class RegionBBSManager extends BaseBBSManager
 	public void parseCmd(String command, Player activeChar)
 	{
 		if (command.equals("_bbsloc"))
-			showRegionsList(activeChar);
-		else if (command.startsWith("_bbsloc"))
+			OnlinePlayersBBS.showList(activeChar, 1);
+		else if (command.startsWith("_bbsloc;"))
 		{
-			StringTokenizer st = new StringTokenizer(command, ";");
+			final StringTokenizer st = new StringTokenizer(command, ";");
 			st.nextToken();
-
-			showRegion(activeChar, Integer.parseInt(st.nextToken()));
+			
+			try
+			{
+				final String action = st.nextToken();
+				if (action.equals("page"))
+					OnlinePlayersBBS.showList(activeChar, Integer.parseInt(st.nextToken()));
+				else if (action.equals("player"))
+					OnlinePlayersBBS.showPlayer(activeChar, Integer.parseInt(st.nextToken()));
+				else if (action.equals("toggle"))
+					OnlinePlayersBBS.toggleHide(activeChar);
+				else if (action.equals("castles"))
+					showRegionsList(activeChar);
+				else
+					showRegion(activeChar, Integer.parseInt(action));
+			}
+			catch (NumberFormatException | NoSuchElementException e)
+			{
+				OnlinePlayersBBS.showList(activeChar, 1);
+			}
 		}
 		else
 			super.parseCmd(command, activeChar);
 	}
-
+	
 	@Override
 	protected String getFolder()
 	{
