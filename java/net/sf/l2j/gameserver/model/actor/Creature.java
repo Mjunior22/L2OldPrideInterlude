@@ -5703,7 +5703,13 @@ public abstract class Creature extends WorldObject
 			}
 		}
 		
-		final boolean targetArea = skill.getTargetType(this) == SkillTargetType.TARGET_AREA;
+		final SkillTargetType areaType = skill.getTargetType(this);
+		
+		// Areas centradas no alvo principal (ou no cadaver).
+		final boolean targetArea = areaType == SkillTargetType.TARGET_AREA || areaType == SkillTargetType.TARGET_FRONT_AREA || areaType == SkillTargetType.TARGET_AREA_CORPSE_MOB || (areaType == SkillTargetType.TARGET_BEHIND_AREA && skill.getCastRange(this) >= 0);
+		
+		// Area centrada no summon.
+		final Creature summonCenter = (areaType == SkillTargetType.TARGET_AREA_SUMMON && this instanceof Player) ? ((Player) this).getPet() : null;
 		
 		if (escapeRange > 0)
 		{
@@ -5718,6 +5724,13 @@ public abstract class Creature extends WorldObject
 						if ((!Util.checkIfInRange((int) (skill.getSkillRadius(this) * 1.4), targets[0], target, true) || !GeoEngine.getInstance().canSeeTarget(targets[0], target)))
 							continue;
 					}
+					
+					else if (summonCenter != null)
+					{
+						if (!Util.checkIfInRange((int) (skill.getSkillRadius(this) * 1.4), summonCenter, target, true) || !GeoEngine.getInstance().canSeeTarget(summonCenter, target))
+							continue;
+					}
+					
 					else if ((!Util.checkIfInRange(escapeRange, this, target, true) || !GeoEngine.getInstance().canSeeTarget(this, target)))
 						continue;
 					

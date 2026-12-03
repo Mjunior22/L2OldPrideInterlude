@@ -52,6 +52,12 @@ public class OlympiadGame
 	protected int _playerTwoID = 0;
 	protected static final int OLY_BUFFER = 40010;
 	protected static final int OLY_MANAGER = 31688;
+	
+	// Recompensa extra por luta
+	private static final int EXTRA_REWARD_ITEM = 9706;
+	private static final int EXTRA_REWARD_WINNER = 3;
+	private static final int EXTRA_REWARD_LOSER = 1;
+	
 	private static final String POINTS = "olympiad_points";
 	private static final String COMP_DONE = "competitions_done";
 	private static final String COMP_WON = "competitions_won";
@@ -487,6 +493,15 @@ public class OlympiadGame
 		return false;
 	}
 	
+	private static void giveExtraReward(Player player, int count)
+	{
+		// Jogador que saiu do jogo nao recebe.
+		if (player == null || !player.isOnline())
+			return;
+		
+		player.addItem("Olympiad", EXTRA_REWARD_ITEM, count, player, true);
+	}
+	
 	protected void validateWinner()
 	{
 		if (_aborted)
@@ -778,6 +793,9 @@ public class OlympiadGame
 			catch (Exception e)
 			{
 			}
+			
+			giveExtraReward(_playerOne, EXTRA_REWARD_WINNER);
+			giveExtraReward(_playerTwo, EXTRA_REWARD_LOSER);
 		}
 		else if (_playerOne == null || !_playerOne.isOnline() || (playerOneHp == 0 && playerTwoHp != 0) || (_damageP2 > _damageP1 && playerOneHp != 0 && playerTwoHp != 0))
 		{
@@ -809,6 +827,9 @@ public class OlympiadGame
 			catch (Exception e)
 			{
 			}
+			
+			giveExtraReward(_playerTwo, EXTRA_REWARD_WINNER);
+			giveExtraReward(_playerOne, EXTRA_REWARD_LOSER);
 		}
 		else
 		{
@@ -1152,19 +1173,19 @@ class OlympiadGameTask implements Runnable
 		_game.removeInvisibility();
 		if (!checkBattleStatus())
 			return false;
-//		final Player playerOne = _game._playerOne;
-//		final Player playerTwo = _game._playerTwo;
-//		try
-//		{
-//			playerOne.sendPacket(new ExOlympiadUserInfo(playerOne, 1));
-//			playerOne.sendPacket(new ExOlympiadUserInfo(playerTwo, 1));
-//			playerTwo.sendPacket(new ExOlympiadUserInfo(playerTwo, 2));
-//			playerTwo.sendPacket(new ExOlympiadUserInfo(playerOne, 2));
-//		}
-//		catch (Exception e1)
-//		{
-//			e1.printStackTrace();
-//		}
+		// final Player playerOne = _game._playerOne;
+		// final Player playerTwo = _game._playerTwo;
+		// try
+		// {
+		// playerOne.sendPacket(new ExOlympiadUserInfo(playerOne, 1));
+		// playerOne.sendPacket(new ExOlympiadUserInfo(playerTwo, 1));
+		// playerTwo.sendPacket(new ExOlympiadUserInfo(playerTwo, 2));
+		// playerTwo.sendPacket(new ExOlympiadUserInfo(playerOne, 2));
+		// }
+		// catch (Exception e1)
+		// {
+		// e1.printStackTrace();
+		// }
 		if (OlympiadManager.STADIUMS[_game._stadiumID].getSpectators() != null)
 		{
 			for (Player spec : OlympiadManager.STADIUMS[_game._stadiumID].getSpectators())

@@ -4109,10 +4109,10 @@ public class Player extends Playable
 							{
 								// when your reputation score is 0 or below, the other clan cannot acquire any reputation points
 								if (getClan().getReputationScore() > 0)
-									pk.getClan().addReputationScore(1);
+									pk.getClan().addReputationScore(3);
 								// when the opposing sides reputation score is 0 or below, your clans reputation score doesn't decrease
 								if (pk.getClan().getReputationScore() > 0)
-									_clan.takeReputationScore(1);
+									_clan.takeReputationScore(3);
 							}
 						}
 					}
@@ -12047,28 +12047,25 @@ public class Player extends Playable
 		else
 		{
 			if (getPvpKills() < 500)
-				getAppearance().setTitleColor(Integer.decode("0xFFFF77"));
+				getAppearance().setNameColor(Integer.decode("0xFFFF77"));
 			else if (getPvpKills() >= 500 && getPvpKills() <= 999)
-				getAppearance().setTitleColor(Integer.decode("0xFF7700"));
+				getAppearance().setNameColor(Integer.decode("0xFF7700"));
 			else if (getPvpKills() >= 1000 && getPvpKills() <= 1499)
-				getAppearance().setTitleColor(Integer.decode("0xFF77FF"));
+				getAppearance().setNameColor(Integer.decode("0xFF77FF"));
 			else if (getPvpKills() >= 1500 && getPvpKills() <= 1999)
-				getAppearance().setTitleColor(Integer.decode("0x00FF00"));
+				getAppearance().setNameColor(Integer.decode("0x00FF00"));
 			else if (getPvpKills() >= 2000 && getPvpKills() <= 2499)
-				getAppearance().setTitleColor(Integer.decode("0x00FFFF"));
+				getAppearance().setNameColor(Integer.decode("0x00FFFF"));
 			else if (getPvpKills() >= 2500 && getPvpKills() <= 3249)
-				getAppearance().setTitleColor(Integer.decode("0xFFFFFF"));
+				getAppearance().setNameColor(Integer.decode("0xFFFF00"));
 			else if (getPvpKills() >= 3250 && getPvpKills() <= 4249)
-				getAppearance().setTitleColor(Integer.decode("0x0055FF"));
+				getAppearance().setNameColor(Integer.decode("0x0055FF"));
 			else if (getPvpKills() >= 4250 && getPvpKills() <= 5999)
-				getAppearance().setTitleColor(Integer.decode("0xFF4499"));
+				getAppearance().setNameColor(Integer.decode("0xFF4499"));
 			else if (getPvpKills() >= 6000 && getPvpKills() <= 12499)
-				getAppearance().setTitleColor(Integer.decode("0x555555"));
+				getAppearance().setNameColor(Integer.decode("0x555555"));
 			else if (getPvpKills() >= 12500)
-			{
 				getAppearance().setNameColor(Integer.decode("0x0000FF"));
-				getAppearance().setTitleColor(Integer.decode("0x0000FF"));
-			}
 		}
 	}
 	
@@ -12299,17 +12296,17 @@ public class Player extends Playable
 				if (isInClanwarWith(target))
 				{
 					clan = getClan();
-					clan.setReputationScore(clan.getReputationScore() + 2);
+					clan.addReputationScore(5);
 					setPvpKills(getPvpKills() + 2);
-					sendMessage("You earned " + 2 + " clan rep for killing a war");
-					sendMessage("You earned " + 1 + " pvp(s) for killing a war");
+					sendMessage("You earned " + 5 + " clan rep for killing a war");
+					sendMessage("You earned " + 2 + " pvp(s) for killing a war");
 				}
 				else if (isInOneSideClanwarWith(target))
 				{
 					clan = getClan();
-					clan.setReputationScore(clan.getReputationScore() + 2);
+					clan.addReputationScore(4);
 					setPvpKills(getPvpKills() + 1);
-					sendMessage("You earned " + 2 + " clan rep for killing a war");
+					sendMessage("You earned " + 4 + " clan rep for killing a war");
 					sendMessage("You earned " + 1 + " pvp(s) for killing a war");
 				}
 				
@@ -12320,14 +12317,10 @@ public class Player extends Playable
 				}
 				
 				if (isInSiege())
-				{
 					setSiegeKills(getSiegeKills() + 1);
-				}
 				
 				if (isInFunEvent())
-				{
 					setEventKills(getEventKills() + 1);
-				}
 				
 				setNameColorsDueToPVP();
 				
@@ -12431,8 +12424,12 @@ public class Player extends Playable
 					}
 				}
 				
-				givePvpAutoFarm(target, synergy);
-				givePvpSoul(target, synergy);
+				if (!(this instanceof FakePlayer))
+				{
+					givePvpAutoFarm(target, synergy);
+					givePvpSoul(target, synergy);
+				}
+				
 				Player mate = null;
 				Party party = getParty();
 				double chance = getSupportIncreasePvPChance();
@@ -12734,10 +12731,10 @@ public class Player extends Playable
 		if (getClan() != null)
 		{
 			Clan clan = getClan();
-			if (clan.getLevel() <= 5 && clan.getReputationScore() <= 11000 && Rnd.nextInt(100) < 40)
+			if (clan.getLevel() <= 6 && clan.getReputationScore() <= 11000 && Rnd.nextInt(100) < 50)
 			{
-				clan.setReputationScore(clan.getReputationScore() + 1);
-				sendMessage("Clan reputation increased by 1");
+				clan.addReputationScore(3);
+				sendMessage("Clan reputation increased by 3");
 			}
 		}
 		
@@ -14797,32 +14794,32 @@ public class Player extends Playable
 //				}
 //			}
 //		}
-		if (Domination._started)
-		{
-			if (!_inEventDomi)
-				return false;
-			if (_teamNameDomi.equalsIgnoreCase(Domination._teams.get(0)))
-			{
-				for (int i = 0; i < Domination._teamsX.size(); i++)
-				{
-					if (isInsideRadius(Domination._teamsX.get(i), Domination._teamsY.get(i), 100, false))
-					{
-						return true;
-					}
-				}
-			}
-		}
-		if (CTF._started)
-		{
-			for (int i = 0; i < CTF._teamsX.size(); i++)
-			{
-				if (isInsideRadius(CTF._teamsX.get(i), CTF._teamsY.get(i), 100, false))
-				{
-					if (_inEventCTF && _teamNameCTF.equalsIgnoreCase(CTF._teams.get(i)))
-						return true;
-				}
-			}
-		}
+//		if (Domination._started)
+//		{
+//			if (!_inEventDomi)
+//				return false;
+//			if (_teamNameDomi.equalsIgnoreCase(Domination._teams.get(0)))
+//			{
+//				for (int i = 0; i < Domination._teamsX.size(); i++)
+//				{
+//					if (isInsideRadius(Domination._teamsX.get(i), Domination._teamsY.get(i), 100, false))
+//					{
+//						return true;
+//					}
+//				}
+//			}
+//		}
+//		if (CTF._started)
+//		{
+//			for (int i = 0; i < CTF._teamsX.size(); i++)
+//			{
+//				if (isInsideRadius(CTF._teamsX.get(i), CTF._teamsY.get(i), 100, false))
+//				{
+//					if (_inEventCTF && _teamNameCTF.equalsIgnoreCase(CTF._teams.get(i)))
+//						return true;
+//				}
+//			}
+//		}
 		return false;
 	}
 	

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.StringTokenizer;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 
 import net.sf.l2j.commons.math.MathUtil;
@@ -2067,8 +2068,8 @@ public abstract class L2Skill implements IChanceSkillTrigger
 				
 				if (src != null && src._inEventDM && DM._started)
 					size = 2;
-				
-				for (Creature obj : activeChar.getKnownTypeInRadius(Creature.class, radius))
+				// A area de dano e centrada no alvo, nao em quem usa a skill.
+				for (Creature obj : cha.getKnownTypeInRadius(Creature.class, radius))
 				{
 					if (targetList.size() < size)
 					{
@@ -2169,61 +2170,7 @@ public abstract class L2Skill implements IChanceSkillTrigger
 				if (src != null && src._inEventDM && DM._started)
 					size = 3;
 				
-				for (Creature obj : activeChar.getKnownTypeInRadius(Creature.class, radius))
-				{
-					if (targetList.size() < size)
-					{
-						if (obj == null || obj == cha || obj == activeChar || obj.isAlikeDead())
-							continue;
-						
-						if (!(obj instanceof Attackable || obj instanceof Playable))
-							continue;
-						
-						if (obj instanceof Guard)
-							continue;
-						
-						if (!activeChar.isFacing(obj, getAreaAngle(activeChar)))
-							continue;
-						
-						if (!GeoEngine.getInstance().canSeeTarget(cha, obj))
-							continue;
-						
-						if (src != null) // caster is l2playableinstance and exists
-						{
-							if (obj instanceof Playable)
-							{
-								Player player = obj.getActingPlayer();
-								
-								if (src == player)
-									continue;
-								
-								if (getAreaInclude() == 0)
-								{
-									if (!src.checkAOEPvPSkill(player, this))
-										continue;
-								}
-								else
-								{
-									if (!player.isAutoAttackableTargetAll(src, true))
-										continue;
-								}
-							}
-							else if (src.isInDuel() || cha instanceof Playable || !src.canAttackDueToSoloMob(obj))
-								continue;
-						}
-						else
-						// Skill user is not L2PlayableInstance
-						{
-							if (!(obj instanceof Playable))
-								continue;
-							
-							if (!canBeIncludedAsAOETarget(activeChar, cha, obj))
-								continue;
-						}
-						
-						targetList.add(obj);
-					}
-				}
+				addAreaTargets(activeChar, cha, cha, targetList, radius, size, cha instanceof Playable, obj -> activeChar.isFacing(obj, getAreaAngle(activeChar)));
 				
 				if (targetList.size() == 0)
 					return null;
@@ -2232,207 +2179,42 @@ public abstract class L2Skill implements IChanceSkillTrigger
 			}
 			case TARGET_BEHIND_AREA:
 			{
-				if (target == activeChar || target.isDead()) // target is null or self or dead/faking
-				{
-					activeChar.sendPacket(new SystemMessage(SystemMessageId.TARGET_IS_INCORRECT));
-					return null;
-				}
-				
-				if (isOffensive())
-				{
-					if (target instanceof Door && !((Door) target).isAutoAttackable(activeChar))
-						return null;
-					
-					if (isPvpSkill() && activeChar instanceof Playable)
-					{
-						if (!activeChar.getActingPlayer().checkPvpSkill(target, this, false))
-							return null;
-					}
-				}
-				
-				Creature cha;
-				
-				cha = target;
-				
-				// Make sure that char is facing selected target
-				if (target != activeChar)
-					activeChar.setHeading(Util.calculateHeadingFrom(activeChar, target));
-				
-				if (!onlyFirst)
-					targetList.add(cha); // Add target to target list
-				else
-					return new Creature[]
-					{
-						cha
-					};
-				
-				final Player src = activeChar.getActingPlayer();
-				
-				int size = activeChar.isGM() ? 300 : 20;
-				
-				final int radius = getSkillRadius(activeChar);
-				
-				if (src != null && src._inEventDM && DM._started)
-					size = 3;
-				
-				if (((target == null || target == activeChar || target.isAlikeDead()) && _castRange >= 0) || (!(target instanceof Attackable || target instanceof Playable)))
+				if (target == null || target == activeChar || target.isAlikeDead() || !(target instanceof Attackable || target instanceof Playable))
 				{
 					activeChar.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.TARGET_IS_INCORRECT));
 					return _emptyTargetList;
 				}
 				
-				final Creature origin;
-				activeChar.isInArena();
-				
-				if (_castRange >= 0)
+				if (isOffensive() && isPvpSkill() && activeChar instanceof Playable)
 				{
-					if (onlyFirst)
-						return new Creature[]
-						{
-							target
-						};
-					
-					origin = target;
-					targetList.add(origin); // Add target to target list
+					if (!activeChar.getActingPlayer().checkPvpSkill(target, this, false))
+						return null;
 				}
-				else
-					origin = activeChar;
 				
-				for (Creature obj : activeChar.getKnownType(Creature.class))
-				{
-					if (!(obj instanceof Attackable || obj instanceof Playable))
-						continue;
-					
-					if (obj == origin)
-						continue;
-					
-					if (activeChar instanceof Player && obj instanceof Player && ((Player) activeChar).getAppearance().getInvisible() && !((Player) obj).getAppearance().getInvisible())
-						continue;
-					
-					if (TvT.is_started() && activeChar instanceof Player && obj instanceof Player && activeChar._inEventTvT && activeChar._teamNameTvT.equals(obj._teamNameTvT))
-						continue;
-					
-					if (TvT.is_started() && activeChar instanceof Player && obj instanceof Player && activeChar._inEventTvT && !obj._inEventTvT)
-						continue;
-					
-					if (TvT.is_started() && activeChar instanceof Player && obj instanceof Player && !activeChar._inEventTvT && obj._inEventTvT)
-						continue;
-					
-					if (CTF.is_started() && activeChar instanceof Player && obj instanceof Player && activeChar._inEventCTF && activeChar._teamNameCTF.equals(obj._teamNameCTF))
-						continue;
-					
-					if (CTF.is_started() && activeChar instanceof Player && obj instanceof Player && activeChar._inEventCTF && !obj._inEventCTF)
-						continue;
-					
-					if (CTF.is_started() && activeChar instanceof Player && obj instanceof Player && !activeChar._inEventCTF && obj._inEventCTF)
-						continue;
-					
-					if (HuntingGround.is_started() && activeChar instanceof Player && obj instanceof Player && activeChar._inEventHG && activeChar._teamNameHG.equals(obj._teamNameHG))
-						continue;
-					
-					if (HuntingGround.is_started() && activeChar instanceof Player && obj instanceof Player && activeChar._inEventHG && !obj._inEventHG)
-						continue;
-					
-					if (HuntingGround.is_started() && activeChar instanceof Player && obj instanceof Player && !activeChar._inEventHG && obj._inEventHG)
-						continue;
-					
-					if (Domination.is_started() && activeChar instanceof Player && obj instanceof Player && activeChar._inEventDomi && activeChar._teamNameDomi.equals(obj._teamNameDomi))
-						continue;
-					
-					if (Domination.is_started() && activeChar instanceof Player && obj instanceof Player && activeChar._inEventDomi && !obj._inEventDomi)
-						continue;
-					
-					if (Domination.is_started() && activeChar instanceof Player && obj instanceof Player && !activeChar._inEventDomi && obj._inEventDomi)
-						continue;
-					
-					if (DM.is_started() && activeChar instanceof Player && obj instanceof Player && activeChar._inEventDM && !obj._inEventDM)
-						continue;
-					
-					if (DM.is_started() && activeChar instanceof Player && obj instanceof Player && !activeChar._inEventDM && obj._inEventDM)
-						continue;
-					
-					if (DieEventManager.isInProgress() && activeChar instanceof Player && obj instanceof Player && activeChar._inDiceEvent && !obj._inDiceEvent)
-						continue;
-					
-					if (DieEventManager.isInProgress() && activeChar instanceof Player && obj instanceof Player && !activeChar._inDiceEvent && obj._inDiceEvent)
-						continue;
-					
-					if (MathUtil.checkIfInRange(_skillRadius, origin, obj, true))
+				final Creature cha = target;
+				
+				// Make sure that char is facing selected target
+				activeChar.setHeading(Util.calculateHeadingFrom(activeChar, target));
+				
+				if (onlyFirst)
+					return new Creature[]
 					{
-						switch (targetType)
-						{
-							case TARGET_FRONT_AREA:
-								if (!obj.isInFrontOf(activeChar))
-									continue;
-								break;
-							case TARGET_BEHIND_AREA:
-								if (!obj.isBehind(activeChar))
-									continue;
-								break;
-						}
-						
-						targetList.add(obj);
-					}
-				}
+						cha
+					};
 				
-				for (Creature obj : activeChar.getKnownTypeInRadius(Creature.class, radius))
-				{
-					if (targetList.size() < size)
-					{
-						if (obj == null || obj == cha || obj == activeChar || obj.isAlikeDead())
-							continue;
-						
-						if (!(obj instanceof Attackable || obj instanceof Playable))
-							continue;
-						
-						if (obj instanceof Guard)
-							continue;
-						
-						if (Util.checkIfInRange(getCastRange(activeChar), activeChar, obj, true))
-							continue;
-						
-						if (!GeoEngine.getInstance().canSeeTarget(cha, obj))
-							continue;
-						
-						if (src != null) // caster is l2playableinstance and exists
-						{
-							if (obj instanceof Playable)
-							{
-								Player player = obj.getActingPlayer();
-								
-								if (src == player)
-									continue;
-								
-								if (getAreaInclude() == 0)
-								{
-									if (!src.checkAOEPvPSkill(player, this))
-										continue;
-								}
-								else
-								{
-									if (!player.isAutoAttackableTargetAll(src, true))
-										continue;
-								}
-							}
-							else if (src.isInDuel() || cha instanceof Playable || !src.canAttackDueToSoloMob(obj))
-								continue;
-						}
-						else
-						// Skill user is not L2PlayableInstance
-						{
-							if (!(obj instanceof Playable))
-								continue;
-							
-							if (!canBeIncludedAsAOETarget(activeChar, cha, obj))
-								continue;
-						}
-						
-						targetList.add(obj);
-					}
-				}
+				targetList.add(cha);
 				
-				if (targetList.isEmpty())
-					return _emptyTargetList;
+				final Player src = activeChar.getActingPlayer();
+				
+				int size = activeChar.isGM() ? 300 : 20;
+				
+				if (src != null && src._inEventDM && DM._started)
+					size = 3;
+				
+				// Com castRange a area fica no alvo, sem castRange fica em quem usa a skill.
+				final Creature origin = (_castRange >= 0) ? cha : activeChar;
+				
+				addAreaTargets(activeChar, origin, cha, targetList, getSkillRadius(activeChar), size, cha instanceof Playable, obj -> obj.isBehind(activeChar));
 				
 				return targetList.toArray(new Creature[targetList.size()]);
 			}
@@ -2950,21 +2732,15 @@ public abstract class L2Skill implements IChanceSkillTrigger
 						target
 					};
 				
-				activeChar.isInArena();
+				final Player src = activeChar.getActingPlayer();
 				
-				for (Creature obj : target.getKnownType(Creature.class))
-				{
-					if (obj == null || obj == target || obj == activeChar)
-						continue;
-					
-					if (!MathUtil.checkIfInRange(_skillRadius, target, obj, true))
-						continue;
-					
-					if (!(obj instanceof Attackable || obj instanceof Playable))
-						continue;
-					
-					targetList.add(obj);
-				}
+				int size = activeChar.isGM() ? 300 : 20;
+				
+				if (src != null && src._inEventDM && DM._started)
+					size = 3;
+				
+				// O alvo principal e o proprio summon, entao monstros continuam validos.
+				addAreaTargets(activeChar, target, target, targetList, _skillRadius, size, false, obj -> true);
 				
 				if (targetList.isEmpty())
 					return _emptyTargetList;
@@ -3025,18 +2801,14 @@ public abstract class L2Skill implements IChanceSkillTrigger
 				
 				targetList.add(creatureTarget);
 				
-				activeChar.isInArena();
+				final Player src = activeChar.getActingPlayer();
 				
-				for (Creature obj : activeChar.getKnownTypeInRadius(Creature.class, _skillRadius))
-				{
-					if (!(obj instanceof Attackable || obj instanceof Playable))
-						continue;
-					
-					targetList.add(obj);
-				}
+				int size = activeChar.isGM() ? 300 : 20;
 				
-				if (targetList.isEmpty())
-					return _emptyTargetList;
+				if (src != null && src._inEventDM && DM._started)
+					size = 3;
+				
+				addAreaTargets(activeChar, creatureTarget, creatureTarget, targetList, _skillRadius, size, false, obj -> true);
 				
 				return targetList.toArray(new Creature[targetList.size()]);
 			}
@@ -3932,6 +3704,61 @@ public abstract class L2Skill implements IChanceSkillTrigger
 				return true;
 			default:
 				return false;
+		}
+	}
+	
+	/**
+	 * Add to targetList the valid targets around center, using the same filters as TARGET_AREA.
+	 * @param activeChar : the caster, never added.
+	 * @param center : the center of the area.
+	 * @param mainTarget : the main target, already handled by the caller.
+	 * @param targetList 
+	 * @param radius 
+	 * @param size : maximum size of targetList.
+	 * @param playersOnly : if true, a playable caster does not hit monsters.
+	 * @param filter : extra condition, such as the direction relative to the caster.
+	 */
+	private void addAreaTargets(Creature activeChar, Creature center, Creature mainTarget, List<Creature> targetList, int radius, int size, boolean playersOnly, Predicate<Creature> filter)
+	{
+		final Player src = activeChar.getActingPlayer();
+		
+		for (Creature obj : center.getKnownTypeInRadius(Creature.class, radius))
+		{
+			if (targetList.size() >= size)
+				break;
+			
+			if (obj == mainTarget || obj == activeChar || obj.isAlikeDead())
+				continue;
+			
+			if (!(obj instanceof Attackable || obj instanceof Playable) || obj instanceof Guard)
+				continue;
+			
+			if (!filter.test(obj) || !GeoEngine.getInstance().canSeeTarget(center, obj))
+				continue;
+			
+			if (src == null)
+			{
+				if (!(obj instanceof Playable) || !canBeIncludedAsAOETarget(activeChar, mainTarget, obj))
+					continue;
+			}
+			else if (obj instanceof Playable)
+			{
+				final Player player = obj.getActingPlayer();
+				if (player == src)
+					continue;
+				
+				if (getAreaInclude() == 0)
+				{
+					if (!src.checkAOEPvPSkill(player, this))
+						continue;
+				}
+				else if (!player.isAutoAttackableTargetAll(src, true))
+					continue;
+			}
+			else if (src.isInDuel() || playersOnly || !src.canAttackDueToSoloMob(obj))
+				continue;
+			
+			targetList.add(obj);
 		}
 	}
 }

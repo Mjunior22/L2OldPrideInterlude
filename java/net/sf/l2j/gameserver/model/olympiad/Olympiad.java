@@ -25,6 +25,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
@@ -390,44 +391,11 @@ public class Olympiad
 		_nonClassBasedRegisters = new ArrayList<>();
 		_classBasedRegisters = new HashMap<>();
 		_compStart = Calendar.getInstance();
-		switch (_compStart.get(Calendar.DAY_OF_WEEK))
-		{
-			case Calendar.MONDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-			case Calendar.TUESDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START + 3);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-			case Calendar.WEDNESDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START + 6);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-			case Calendar.THURSDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START + 9);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-			case Calendar.FRIDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START + 12);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-			case Calendar.SATURDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START + 15);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-			case Calendar.SUNDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START + 18);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-		}
+		// Horario fixo, igual todos os dias.
+		_compStart.set(Calendar.HOUR_OF_DAY, COMP_START);
+		_compStart.set(Calendar.MINUTE, COMP_MIN);
+		_compStart.set(Calendar.SECOND, 0);
+		_compStart.set(Calendar.MILLISECOND, 0);
 		_compEnd = _compStart.getTimeInMillis() + COMP_PERIOD;
 		if (_scheduledOlympiadEnd != null)
 			_scheduledOlympiadEnd.cancel(true);
@@ -489,7 +457,7 @@ public class Olympiad
 		}
 	}
 	
-	public boolean registerNoble(Player noble, boolean classBased)
+	public synchronized boolean registerNoble(Player noble, boolean classBased)
 	{
 		SystemMessage sm;
 		if (!_inCompPeriod)
@@ -588,6 +556,11 @@ public class Olympiad
 			noble.sendMessage("Cant register when you have less than 5 points");
 			return false;
 		}
+		if (isHwidInOlympiad(noble))
+		{
+			noble.sendMessage("There is already a character from this computer in the Olympiad.");
+			return false;
+		}
 		if (classBased)
 		{
 			if (_classBasedRegisters.containsKey(noble.getClassId().getId()))
@@ -613,6 +586,36 @@ public class Olympiad
 			noble.sendPacket(sm);
 		}
 		return true;
+	}
+	
+	/**
+	 * @param noble
+	 * @return true se outro personagem com o mesmo HWID ja esta na fila (qualquer uma) ou em uma luta.
+	 */
+	private static boolean isHwidInOlympiad(Player noble)
+	{
+		final String hwid = noble.getHWID();
+		
+		// HWID desconhecido nao identifica um computador.
+		if (hwid == null || hwid.isEmpty() || hwid.equals("UNKNOWN") || hwid.equals("NoGuard"))
+			return false;
+		
+		final List<Player> participants = new ArrayList<>(_nonClassBasedRegisters);
+		for (List<Player> classed : _classBasedRegisters.values())
+			participants.addAll(classed);
+		
+		for (OlympiadGame game : OlympiadManager.getInstance().getOlympiadGames().values())
+		{
+			if (game != null && game._players != null)
+				participants.addAll(game._players);
+		}
+		
+		for (Player other : participants)
+		{
+			if (other != null && other.getObjectId() != noble.getObjectId() && hwid.equals(other.getHWID()))
+				return true;
+		}
+		return false;
 	}
 	
 	protected static int getNobleCount()
@@ -954,44 +957,11 @@ public class Olympiad
 	{
 		_compStart = Calendar.getInstance();
 		_compStart.add(Calendar.HOUR_OF_DAY, 24);
-		switch (_compStart.get(Calendar.DAY_OF_WEEK))
-		{
-			case Calendar.MONDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-			case Calendar.TUESDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START + 3);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-			case Calendar.WEDNESDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START + 6);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-			case Calendar.THURSDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START + 9);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-			case Calendar.FRIDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START + 12);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-			case Calendar.SATURDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START + 15);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-			case Calendar.SUNDAY:
-				_compStart.set(Calendar.HOUR_OF_DAY, COMP_START + 18);
-				_compStart.set(Calendar.MINUTE, COMP_MIN);
-				_compStart.set(Calendar.SECOND, 0);
-				break;
-		}
+		// Horario fixo, igual todos os dias.
+		_compStart.set(Calendar.HOUR_OF_DAY, COMP_START);
+		_compStart.set(Calendar.MINUTE, COMP_MIN);
+		_compStart.set(Calendar.SECOND, 0);
+		_compStart.set(Calendar.MILLISECOND, 0);
 		_compEnd = _compStart.getTimeInMillis() + COMP_PERIOD;
 		_log.info("Olympiad System: New Schedule @ " + _compStart.getTime());
 		return (_compStart.getTimeInMillis() - Calendar.getInstance().getTimeInMillis());
@@ -1138,79 +1108,79 @@ public class Olympiad
 	 */
 	protected synchronized void saveNobleData()
 	{
-	    if (_nobles == null || _nobles.isEmpty())
-	        return;
-	    
-	    Connection con = null;
-	    try
-	    {
-	        con = L2DatabaseFactory.getInstance().getConnection();
-	        PreparedStatement statement;
-	        
-            // Usar entrySet para maior eficiência
-            for (Map.Entry<Integer, StatsSet> entry : _nobles.entrySet())
-            {
-                Integer nobleId = entry.getKey();
-                StatsSet nobleInfo = entry.getValue();
-                
-                if (nobleInfo == null)
-                    continue;
-                
-                int char_id = nobleId;
-                int classId = nobleInfo.getInteger(CLASS_ID);
-                int points = nobleInfo.getInteger(POINTS);
-                int compDone = nobleInfo.getInteger(COMP_DONE);
-                int compWon = nobleInfo.getInteger(COMP_WON);
-                int compLost = nobleInfo.getInteger(COMP_LOST);
-                int compDrawn = nobleInfo.getInteger(COMP_DRAWN);
-                boolean toSave = nobleInfo.getBool("to_save");
-                
-                if (toSave)
-                {
-                    statement = con.prepareStatement(OLYMPIAD_SAVE_NOBLES);
-                    statement.setInt(1, char_id);
-                    statement.setInt(2, classId);
-                    statement.setInt(3, points);
-                    statement.setInt(4, compDone);
-                    statement.setInt(5, compWon);
-                    statement.setInt(6, compLost);
-                    statement.setInt(7, compDrawn);
-                    nobleInfo.set("to_save", false);
-                    
-                    // Atualizar dentro da sincronização
-                    updateNobleStats(nobleId, nobleInfo);
-                }
-                else
-                {
-                    statement = con.prepareStatement(OLYMPIAD_UPDATE_NOBLES);
-                    statement.setInt(1, points);
-                    statement.setInt(2, compDone);
-                    statement.setInt(3, compWon);
-                    statement.setInt(4, compLost);
-                    statement.setInt(5, compDrawn);
-                    statement.setInt(6, char_id);
-                }
-                
-                statement.execute();
-                statement.close();
-            }
-	    }
-	    catch (SQLException e)
-	    {
-	        _log.log(Level.SEVERE, "Olympiad System: Failed to save noblesse data to database: ", e);
-	    }
-	    finally
-	    {
-	        try
-	        {
-	            if (con != null)
-	                con.close();
-	        }
-	        catch (Exception e)
-	        {
-	            e.printStackTrace();
-	        }
-	    }
+		if (_nobles == null || _nobles.isEmpty())
+			return;
+		
+		Connection con = null;
+		try
+		{
+			con = L2DatabaseFactory.getInstance().getConnection();
+			PreparedStatement statement;
+			
+			// Usar entrySet para maior eficiência
+			for (Map.Entry<Integer, StatsSet> entry : _nobles.entrySet())
+			{
+				Integer nobleId = entry.getKey();
+				StatsSet nobleInfo = entry.getValue();
+				
+				if (nobleInfo == null)
+					continue;
+				
+				int char_id = nobleId;
+				int classId = nobleInfo.getInteger(CLASS_ID);
+				int points = nobleInfo.getInteger(POINTS);
+				int compDone = nobleInfo.getInteger(COMP_DONE);
+				int compWon = nobleInfo.getInteger(COMP_WON);
+				int compLost = nobleInfo.getInteger(COMP_LOST);
+				int compDrawn = nobleInfo.getInteger(COMP_DRAWN);
+				boolean toSave = nobleInfo.getBool("to_save");
+				
+				if (toSave)
+				{
+					statement = con.prepareStatement(OLYMPIAD_SAVE_NOBLES);
+					statement.setInt(1, char_id);
+					statement.setInt(2, classId);
+					statement.setInt(3, points);
+					statement.setInt(4, compDone);
+					statement.setInt(5, compWon);
+					statement.setInt(6, compLost);
+					statement.setInt(7, compDrawn);
+					nobleInfo.set("to_save", false);
+					
+					// Atualizar dentro da sincronização
+					updateNobleStats(nobleId, nobleInfo);
+				}
+				else
+				{
+					statement = con.prepareStatement(OLYMPIAD_UPDATE_NOBLES);
+					statement.setInt(1, points);
+					statement.setInt(2, compDone);
+					statement.setInt(3, compWon);
+					statement.setInt(4, compLost);
+					statement.setInt(5, compDrawn);
+					statement.setInt(6, char_id);
+				}
+				
+				statement.execute();
+				statement.close();
+			}
+		}
+		catch (SQLException e)
+		{
+			_log.log(Level.SEVERE, "Olympiad System: Failed to save noblesse data to database: ", e);
+		}
+		finally
+		{
+			try
+			{
+				if (con != null)
+					con.close();
+			}
+			catch (Exception e)
+			{
+				e.printStackTrace();
+			}
+		}
 	}
 	
 	@SuppressWarnings("null")
@@ -1719,62 +1689,56 @@ public class Olympiad
 	 */
 	public String getOlympiadEndDateFormatted()
 	{
-	    if (_olympiadEnd == 0)
-	        return "Não definido";
-	    
-	    Calendar endDate = Calendar.getInstance();
-	    endDate.setTimeInMillis(_olympiadEnd);
-	    
-	    return String.format("%02d/%02d/%d %02d:%02d:%02d",
-	        endDate.get(Calendar.DAY_OF_MONTH),
-	        endDate.get(Calendar.MONTH) + 1,
-	        endDate.get(Calendar.YEAR),
-	        endDate.get(Calendar.HOUR_OF_DAY),
-	        endDate.get(Calendar.MINUTE),
-	        endDate.get(Calendar.SECOND));
+		if (_olympiadEnd == 0)
+			return "Não definido";
+		
+		Calendar endDate = Calendar.getInstance();
+		endDate.setTimeInMillis(_olympiadEnd);
+		
+		return String.format("%02d/%02d/%d %02d:%02d:%02d", endDate.get(Calendar.DAY_OF_MONTH), endDate.get(Calendar.MONTH) + 1, endDate.get(Calendar.YEAR), endDate.get(Calendar.HOUR_OF_DAY), endDate.get(Calendar.MINUTE), endDate.get(Calendar.SECOND));
 	}
-
+	
 	/**
 	 * Obtém a data do fim do ciclo atual da Olympiad em milissegundos
 	 * @return long com o timestamp do fim do ciclo
 	 */
 	public long getOlympiadEndTime()
 	{
-	    return _olympiadEnd;
+		return _olympiadEnd;
 	}
-
+	
 	/**
 	 * Verifica se a Olympiad está em período de competição
 	 * @return true se estiver em período de competição
 	 */
 	public boolean isInCompetitionPeriod()
 	{
-	    return _period == 0 && _inCompPeriod;
+		return _period == 0 && _inCompPeriod;
 	}
-
+	
 	/**
 	 * Verifica se a Olympiad está em período de validação
 	 * @return true se estiver em período de validação
 	 */
 	public boolean isInValidationPeriod()
 	{
-	    return _period == 1;
+		return _period == 1;
 	}
-
+	
 	/**
 	 * Obtém o período atual da Olympiad como string
 	 * @return String com o nome do período
 	 */
 	public String getCurrentPeriodName()
 	{
-	    switch (_period)
-	    {
-	        case 0:
-	            return "Competição";
-	        case 1:
-	            return "Validação";
-	        default:
-	            return "Desconhecido";
-	    }
+		switch (_period)
+		{
+			case 0:
+				return "Competição";
+			case 1:
+				return "Validação";
+			default:
+				return "Desconhecido";
+		}
 	}
 }

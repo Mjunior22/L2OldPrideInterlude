@@ -47,144 +47,144 @@ public class Siege implements Siegable
 		ATTACKER,
 		PENDING
 	}
-
+	
 	public enum SiegeStatus
 	{
 		REGISTRATION_OPENED, // Equals canceled or end siege event.
 		REGISTRATION_OVER,
 		IN_PROGRESS // Equals siege start event.
 	}
-
+	
 	protected static final Logger _log = Logger.getLogger(Siege.class.getName());
-
+	
 	private final Map<Clan, SiegeSide> _registeredClans = new ConcurrentHashMap<>();
-
+	
 	private final Castle _castle;
-
+	
 	private final List<ControlTower> _controlTowers = new ArrayList<>();
 	private final List<FlameTower> _flameTowers = new ArrayList<>();
-
+	
 	private final List<Npc> _destroyedTowers = new ArrayList<>();
-
+	
 	protected Calendar _siegeEndDate;
 	protected ScheduledFuture<?> _siegeTask;
-
+	
 	private SiegeStatus _siegeStatus = SiegeStatus.REGISTRATION_OPENED;
-
+	
 	private List<Quest> _questEvents = Collections.emptyList();
-
+	
 	public Siege(Castle castle)
 	{
-	    _castle = castle;
-
-	    // Verificar se é o castelo de Giran (ID 3)
-	    if (castle.getCastleId() != 3)
-	    {
-	        // Para outros castelos, definir data muito no futuro
-	        Calendar farFuture = Calendar.getInstance();
-	        farFuture.add(Calendar.YEAR, 10); // 10 anos no futuro
-	        castle.getSiegeDate().setTimeInMillis(farFuture.getTimeInMillis());
-	        
-	        // Não carregar clans registrados para outros castelos
-	        _log.info("Siege desabilitado para o castelo: " + castle.getName());
-	        
-	        // Iniciar task mesmo assim para manter consistência
-	        startAutoTask();
-	        return;
-	    }
-
-	    // Add castle owner as defender (add owner first so that they are on the top of the defender list)
-	    if (_castle.getOwnerId() > 0)
-	    {
-	        final Clan clan = ClanTable.getInstance().getClan(getCastle().getOwnerId());
-	        if (clan != null)
-	            _registeredClans.put(clan, SiegeSide.OWNER);
-	    }
-
-	    // Feed _registeredClans.
-	    try (Connection con = L2DatabaseFactory.getInstance().getConnection())
-	    {
-	        PreparedStatement ps = con.prepareStatement("SELECT clan_id,type FROM siege_clans where castle_id=?");
-	        ps.setInt(1, _castle.getCastleId());
-
-	        ResultSet rs = ps.executeQuery();
-	        while (rs.next())
-	        {
-	            final Clan clan = ClanTable.getInstance().getClan(rs.getInt("clan_id"));
-	            if (clan != null)
-	                _registeredClans.put(clan, Enum.valueOf(SiegeSide.class, rs.getString("type")));
-	        }
-	        rs.close();
-	        ps.close();
-	    }
-	    catch (Exception e)
-	    {
-	        _log.log(Level.WARNING, "Exception: loadSiegeClan(): " + e.getMessage(), e);
-	    }
-
-	    startAutoTask();
+		_castle = castle;
+		
+		// Verificar se é o castelo de Giran (ID 3)
+		if (castle.getCastleId() != 3)
+		{
+			// Para outros castelos, definir data muito no futuro
+			Calendar farFuture = Calendar.getInstance();
+			farFuture.add(Calendar.YEAR, 10); // 10 anos no futuro
+			castle.getSiegeDate().setTimeInMillis(farFuture.getTimeInMillis());
+			
+			// Não carregar clans registrados para outros castelos
+			_log.info("Siege desabilitado para o castelo: " + castle.getName());
+			
+			// Iniciar task mesmo assim para manter consistência
+			startAutoTask();
+			return;
+		}
+		
+		// Add castle owner as defender (add owner first so that they are on the top of the defender list)
+		if (_castle.getOwnerId() > 0)
+		{
+			final Clan clan = ClanTable.getInstance().getClan(getCastle().getOwnerId());
+			if (clan != null)
+				_registeredClans.put(clan, SiegeSide.OWNER);
+		}
+		
+		// Feed _registeredClans.
+		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
+		{
+			PreparedStatement ps = con.prepareStatement("SELECT clan_id,type FROM siege_clans where castle_id=?");
+			ps.setInt(1, _castle.getCastleId());
+			
+			ResultSet rs = ps.executeQuery();
+			while (rs.next())
+			{
+				final Clan clan = ClanTable.getInstance().getClan(rs.getInt("clan_id"));
+				if (clan != null)
+					_registeredClans.put(clan, Enum.valueOf(SiegeSide.class, rs.getString("type")));
+			}
+			rs.close();
+			ps.close();
+		}
+		catch (Exception e)
+		{
+			_log.log(Level.WARNING, "Exception: loadSiegeClan(): " + e.getMessage(), e);
+		}
+		
+		startAutoTask();
 	}
-
+	
 	@Override
 	public void startSiege()
 	{
 		if (isInProgress())
 			return;
-
+		
 		if (getAttackerClans().isEmpty())
 		{
 			final SystemMessage sm = SystemMessage.getSystemMessage((getCastle().getOwnerId() <= 0) ? SystemMessageId.SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST : SystemMessageId.S1_SIEGE_WAS_CANCELED_BECAUSE_NO_CLANS_PARTICIPATED);
 			sm.addString(getCastle().getName());
-
+			
 			Broadcast.toAllOnlinePlayers(sm);
 			saveCastleSiege(true);
 			return;
 		}
-
+		
 		changeStatus(SiegeStatus.IN_PROGRESS); // Flag so that same siege instance cannot be started again
-
+		
 		updatePlayerSiegeStateFlags(false);
 		getCastle().getSiegeZone().banishForeigners(getCastle().getOwnerId());
-
+		
 		spawnControlTowers(); // Spawn control towers
 		spawnFlameTowers(); // Spawn flame towers
 		getCastle().closeDoors(); // Close doors
-
+		
 		getCastle().spawnSiegeGuardsOrMercenaries();
-
+		
 		getCastle().getSiegeZone().setIsActive(true);
 		getCastle().getSiegeZone().updateZoneStatusForCharactersInside();
-
+		
 		_siegeEndDate = Calendar.getInstance();
 		_siegeEndDate.add(Calendar.MINUTE, Config.SIEGE_LENGTH);
-
+		
 		// Schedule a task to prepare auto siege end
 		ThreadPool.schedule(new EndSiegeTask(getCastle()), 1000);
-
+		
 		Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.SIEGE_OF_S1_HAS_STARTED).addString(getCastle().getName()));
 		Broadcast.toAllOnlinePlayers(new PlaySound("systemmsg_e.17"));
 	}
-
+	
 	@Override
 	public void endSiege()
 	{
 		if (!isInProgress())
 			return;
-
+		
 		Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.SIEGE_OF_S1_HAS_ENDED).addString(getCastle().getName()));
 		Broadcast.toAllOnlinePlayers(new PlaySound("systemmsg_e.18"));
-
+		
 		if (getCastle().getOwnerId() > 0)
 		{
 			Clan clan = ClanTable.getInstance().getClan(getCastle().getOwnerId());
 			Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.CLAN_S1_VICTORIOUS_OVER_S2_S_SIEGE).addString(clan.getName()).addString(getCastle().getName()));
-
+			
 			// Delete circlets and crown's leader for initial castle's owner (if one was existing)
 			if (getCastle().getInitialCastleOwner() != null && clan != getCastle().getInitialCastleOwner())
 			{
 				if (Config.REMOVE_CASTLE_CIRCLETS)
 					getCastle().removeCirclet(getCastle().getInitialCastleOwner());
-
+				
 				for (ClanMember member : clan.getMembers())
 				{
 					if (member != null)
@@ -198,7 +198,7 @@ public class Siege implements Siegable
 		}
 		else
 			Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.SIEGE_S1_DRAW).addString(getCastle().getName()));
-
+		
 		// Cleanup clans kills/deaths counters, cleanup flag.
 		for (Clan clan : _registeredClans.keySet())
 		{
@@ -206,87 +206,87 @@ public class Siege implements Siegable
 			clan.setSiegeDeaths(0);
 			clan.setFlag(null);
 		}
-
+		
 		// Refresh reputation points towards siege end.
 		getCastle().updateClansReputation();
-
+		
 		// Teleport all non-owning castle players on second closest town.
 		getCastle().getSiegeZone().banishForeigners(getCastle().getOwnerId());
-
+		
 		// Clear all flags.
 		updatePlayerSiegeStateFlags(true);
-
+		
 		// Save castle specific data.
 		saveCastleSiege(true);
-
+		
 		// Clear registered clans.
 		clearAllClans();
-
+		
 		// Remove all towers from this castle.
 		removeTowers();
-
+		
 		// Despawn guards or mercenaries.
 		getCastle().despawnSiegeGuardsOrMercenaries();
-
+		
 		// Respawn/repair castle doors.
 		getCastle().spawnDoors(false);
-
+		
 		getCastle().getSiegeZone().setIsActive(false);
 		getCastle().getSiegeZone().updateZoneStatusForCharactersInside();
 	}
-
+	
 	@Override
 	public final List<Clan> getAttackerClans()
 	{
 		return _registeredClans.entrySet().stream().filter(e -> e.getValue() == SiegeSide.ATTACKER).map(Map.Entry::getKey).collect(Collectors.toList());
 	}
-
+	
 	@Override
 	public final List<Clan> getDefenderClans()
 	{
 		return _registeredClans.entrySet().stream().filter(e -> e.getValue() == SiegeSide.DEFENDER || e.getValue() == SiegeSide.OWNER).map(Map.Entry::getKey).collect(Collectors.toList());
 	}
-
+	
 	@Override
 	public boolean checkSide(Clan clan, SiegeSide type)
 	{
 		return clan != null && _registeredClans.get(clan) == type;
 	}
-
+	
 	@Override
 	public boolean checkSides(Clan clan, SiegeSide... types)
 	{
 		return clan != null && ArraysUtil.contains(types, _registeredClans.get(clan));
 	}
-
+	
 	@Override
 	public boolean checkSides(Clan clan)
 	{
 		return clan != null && _registeredClans.containsKey(clan);
 	}
-
+	
 	@Override
 	public Npc getFlag(Clan clan)
 	{
 		return (checkSide(clan, SiegeSide.ATTACKER)) ? clan.getFlag() : null;
 	}
-
+	
 	@Override
 	public final Calendar getSiegeDate()
 	{
 		return getCastle().getSiegeDate();
 	}
-
+	
 	public Map<Clan, SiegeSide> getRegisteredClans()
 	{
 		return _registeredClans;
 	}
-
+	
 	public final List<Clan> getPendingClans()
 	{
 		return _registeredClans.entrySet().stream().filter(e -> e.getValue() == SiegeSide.PENDING).map(Map.Entry::getKey).collect(Collectors.toList());
 	}
-
+	
 	/**
 	 * This method is used to switch all SiegeClanType from one type to another.
 	 * @param clan
@@ -296,7 +296,7 @@ public class Siege implements Siegable
 	{
 		_registeredClans.put(clan, newState);
 	}
-
+	
 	/**
 	 * This method is used to switch all SiegeClanType from one type to another.
 	 * @param previousStates
@@ -310,12 +310,12 @@ public class Siege implements Siegable
 				entry.setValue(newState);
 		}
 	}
-
+	
 	public SiegeSide getSide(Clan clan)
 	{
 		return _registeredClans.get(clan);
 	}
-
+	
 	/**
 	 * Check if both clans are registered as opponent.
 	 * @param formerClan : The first clan to check.
@@ -326,15 +326,15 @@ public class Siege implements Siegable
 	{
 		final SiegeSide formerSide = _registeredClans.get(formerClan);
 		final SiegeSide targetSide = _registeredClans.get(targetClan);
-
+		
 		// Clan isn't even registered ; return false.
 		if (formerSide == null || targetSide == null)
 			return false;
-
+		
 		// One side is owner, pending or defender and the other is attacker ; or vice-versa.
 		return (targetSide == SiegeSide.ATTACKER && (formerSide == SiegeSide.OWNER || formerSide == SiegeSide.DEFENDER || formerSide == SiegeSide.PENDING)) || (formerSide == SiegeSide.ATTACKER && (targetSide == SiegeSide.OWNER || targetSide == SiegeSide.DEFENDER || targetSide == SiegeSide.PENDING));
 	}
-
+	
 	/**
 	 * When control of castle changed during siege.
 	 */
@@ -342,17 +342,17 @@ public class Siege implements Siegable
 	{
 		if (!isInProgress())
 			return;
-
+		
 		getCastle().despawnSiegeGuardsOrMercenaries();
-
+		
 		if (getCastle().getOwnerId() <= 0)
 			return;
-
+		
 		final List<Clan> attackers = getAttackerClans();
 		final List<Clan> defenders = getDefenderClans();
-
+		
 		final Clan castleOwner = ClanTable.getInstance().getClan(getCastle().getOwnerId());
-
+		
 		// No defending clans and only one attacker, end siege.
 		if (defenders.isEmpty() && attackers.size() == 1)
 		{
@@ -360,9 +360,9 @@ public class Siege implements Siegable
 			endSiege();
 			return;
 		}
-
+		
 		final int allyId = castleOwner.getAllyId();
-
+		
 		// No defending clans and all attackers are part of the newly named castle owner alliance.
 		if (defenders.isEmpty() && allyId != 0)
 		{
@@ -375,7 +375,7 @@ public class Siege implements Siegable
 					break;
 				}
 			}
-
+			
 			if (allInSameAlliance)
 			{
 				switchSide(castleOwner, SiegeSide.OWNER);
@@ -383,13 +383,13 @@ public class Siege implements Siegable
 				return;
 			}
 		}
-
+		
 		// All defenders and owner become attackers.
 		switchSides(SiegeSide.ATTACKER, SiegeSide.DEFENDER, SiegeSide.OWNER);
-
+		
 		// Newly named castle owner is setted.
 		switchSide(castleOwner, SiegeSide.OWNER);
-
+		
 		// Define newly named castle owner registered allies as defenders.
 		if (allyId != 0)
 		{
@@ -400,23 +400,23 @@ public class Siege implements Siegable
 			}
 		}
 		getCastle().getSiegeZone().banishForeigners(getCastle().getOwnerId());
-
+		
 		// Removes defenders' flags.
 		for (Clan clan : defenders)
 			clan.setFlag(null);
-
+		
 		getCastle().removeDoorUpgrade(); // Remove all castle doors upgrades.
 		getCastle().removeTrapUpgrade(); // Remove all castle traps upgrades.
 		getCastle().spawnDoors(true); // Respawn door to castle but make them weaker (50% hp).
-
+		
 		removeTowers(); // Remove all towers from this castle.
-
+		
 		spawnControlTowers(); // Each new siege midvictory CT are completely respawned.
 		spawnFlameTowers();
-
+		
 		updatePlayerSiegeStateFlags(false);
 	}
-
+	
 	/**
 	 * Broadcast a string to defenders.
 	 * @param message The String of the message to send to player
@@ -426,14 +426,14 @@ public class Siege implements Siegable
 	{
 		for (Clan clan : getDefenderClans())
 			clan.broadcastToOnlineMembers(message);
-
+		
 		if (bothSides)
 		{
 			for (Clan clan : getAttackerClans())
 				clan.broadcastToOnlineMembers(message);
 		}
 	}
-
+	
 	public void updatePlayerSiegeStateFlags(boolean clear)
 	{
 		for (Clan clan : getAttackerClans())
@@ -455,7 +455,7 @@ public class Siege implements Siegable
 				member.broadcastRelationsChanges();
 			}
 		}
-
+		
 		for (Clan clan : getDefenderClans())
 		{
 			for (Player member : clan.getOnlineMembers())
@@ -476,7 +476,7 @@ public class Siege implements Siegable
 			}
 		}
 	}
-
+	
 	/**
 	 * Check if an object is inside an area using his location.
 	 * @param object The Object to use positions.
@@ -486,7 +486,7 @@ public class Siege implements Siegable
 	{
 		return checkIfInZone(object.getX(), object.getY(), object.getZ());
 	}
-
+	
 	/**
 	 * @param x
 	 * @param y
@@ -497,7 +497,7 @@ public class Siege implements Siegable
 	{
 		return isInProgress() && getCastle().checkIfInZone(x, y, z); // Castle zone during siege
 	}
-
+	
 	/** Clear all registered siege clans from database for castle */
 	public void clearAllClans()
 	{
@@ -512,9 +512,9 @@ public class Siege implements Siegable
 		{
 			_log.log(Level.WARNING, "clearAllClans(): " + e.getMessage(), e);
 		}
-
+		
 		_registeredClans.clear();
-
+		
 		// Add back the owner after cleaning the map.
 		if (getCastle().getOwnerId() > 0)
 		{
@@ -523,7 +523,7 @@ public class Siege implements Siegable
 				_registeredClans.put(clan, SiegeSide.OWNER);
 		}
 	}
-
+	
 	/** Clear all siege clans waiting for approval from database for castle */
 	protected void clearPendingClans()
 	{
@@ -538,10 +538,10 @@ public class Siege implements Siegable
 		{
 			_log.log(Level.WARNING, "Exception: clearPendingClans(): " + e.getMessage(), e);
 		}
-
+		
 		_registeredClans.entrySet().removeIf(e -> e.getValue() == SiegeSide.PENDING);
 	}
-
+	
 	/**
 	 * Register clan as attacker
 	 * @param player : The player trying to register
@@ -550,11 +550,11 @@ public class Siege implements Siegable
 	{
 		if (player.getClan() == null)
 			return;
-
+		
 		int allyId = 0;
 		if (getCastle().getOwnerId() != 0)
 			allyId = ClanTable.getInstance().getClan(getCastle().getOwnerId()).getAllyId();
-
+		
 		// If the castle owning clan got an alliance
 		if (allyId != 0)
 		{
@@ -565,7 +565,7 @@ public class Siege implements Siegable
 				return;
 			}
 		}
-
+		
 		// Can't register as attacker if at least one allied clan is registered as defender
 		if (allyIsRegisteredOnOppositeSide(player.getClan(), true))
 			player.sendPacket(SystemMessageId.CANT_ACCEPT_ALLY_ENEMY_FOR_SIEGE);
@@ -573,7 +573,7 @@ public class Siege implements Siegable
 		else if (checkIfCanRegister(player, SiegeSide.ATTACKER))
 			registerClan(player.getClan(), SiegeSide.ATTACKER);
 	}
-
+	
 	/**
 	 * Register clan as defender.
 	 * @param player : The player trying to register
@@ -582,7 +582,7 @@ public class Siege implements Siegable
 	{
 		if (player.getClan() == null)
 			return;
-
+		
 		// Castle owned by NPC is considered as full side
 		if (getCastle().getOwnerId() <= 0)
 			player.sendPacket(SystemMessageId.DEFENDER_SIDE_FULL);
@@ -593,7 +593,7 @@ public class Siege implements Siegable
 		else if (checkIfCanRegister(player, SiegeSide.PENDING))
 			registerClan(player.getClan(), SiegeSide.PENDING);
 	}
-
+	
 	/**
 	 * Verify if allies are registered on different list than the actual player's choice. Let's say clan A and clan B are in same alliance. If clan A wants to attack a castle, clan B mustn't be on defenders' list. The contrary is right too : you can't defend if one ally is on attackers' list.
 	 * @param clan : The clan used for alliance existence checks.
@@ -615,7 +615,7 @@ public class Siege implements Siegable
 					// Skip player's clan from the check
 					if (alliedClan.getClanId() == clan.getClanId())
 						continue;
-
+					
 					// If the check is made for attackers' list
 					if (attacker)
 					{
@@ -634,7 +634,7 @@ public class Siege implements Siegable
 		}
 		return false;
 	}
-
+	
 	/**
 	 * Remove clan from siege. Drop it from _registeredClans and database. Castle owner can't be dropped.
 	 * @param clan : The clan to check.
@@ -644,7 +644,7 @@ public class Siege implements Siegable
 		// Check if clan parameter is ok, avoid to drop castle owner, then remove if possible. If it couldn't be removed, return.
 		if (clan == null || clan.getCastleId() == getCastle().getCastleId() || _registeredClans.remove(clan) == null)
 			return;
-
+		
 		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
 			PreparedStatement ps = con.prepareStatement("DELETE FROM siege_clans WHERE castle_id=? AND clan_id=?");
@@ -658,7 +658,7 @@ public class Siege implements Siegable
 			_log.log(Level.WARNING, "Exception: unregisterClan(): " + e.getMessage(), e);
 		}
 	}
-
+	
 	/**
 	 * This method allows to :
 	 * <ul>
@@ -668,28 +668,27 @@ public class Siege implements Siegable
 	 */
 	private void startAutoTask()
 	{
-	    // Se não for Giran, verificar se precisa atualizar data
-	    if (getCastle().getCastleId() != 3)
-	    {
-	        if (_siegeTask != null)
-	            _siegeTask.cancel(false);
-	        
-	        // Manter task apenas para verificação periódica
-	        _siegeTask = ThreadPool.schedule(new SiegeTask(getCastle()), 86400000); // 24 horas
-	        return;
-	    }
-
-	    if (getCastle().getSiegeDate().getTimeInMillis() < Calendar.getInstance().getTimeInMillis())
-	        saveCastleSiege(false);
-	    else
-	    {
-	        if (_siegeTask != null)
-	            _siegeTask.cancel(false);
-
-	        _siegeTask = ThreadPool.schedule(new SiegeTask(getCastle()), 1000);
-	    }
+		// Se não for Giran, verificar se precisa atualizar data
+		if (getCastle().getCastleId() != 3)
+		{
+			if (_siegeTask != null)
+				_siegeTask.cancel(false);
+			
+			// Manter task apenas para verificação periódica
+			_siegeTask = ThreadPool.schedule(new SiegeTask(getCastle()), 86400000); // 24 horas
+			return;
+		}
+		
+		// Data vencida: calcula a proxima antes de agendar.
+		if (getCastle().getSiegeDate().getTimeInMillis() < Calendar.getInstance().getTimeInMillis())
+			saveCastleSiege(false);
+		
+		if (_siegeTask != null)
+			_siegeTask.cancel(false);
+		
+		_siegeTask = ThreadPool.schedule(new SiegeTask(getCastle()), 1000);
 	}
-
+	
 	/**
 	 * @param player : The player trying to register.
 	 * @param type : The SiegeSide to test.
@@ -698,7 +697,14 @@ public class Siege implements Siegable
 	private boolean checkIfCanRegister(Player player, SiegeSide type)
 	{
 		SystemMessage sm;
-
+		
+		// Somente o castelo com siege habilitado aceita registro.
+		if (!isSiegeEnabled())
+		{
+			player.sendMessage("O siege de " + getCastle().getName() + " esta desativado. Registre-se em Giran.");
+			return false;
+		}
+		
 		if (isRegistrationOver())
 			sm = SystemMessage.getSystemMessage(SystemMessageId.DEADLINE_FOR_SIEGE_S1_PASSED).addString(getCastle().getName());
 		else if (isInProgress())
@@ -717,11 +723,11 @@ public class Siege implements Siegable
 			sm = SystemMessage.getSystemMessage(SystemMessageId.DEFENDER_SIDE_FULL);
 		else
 			return true;
-
+		
 		player.sendPacket(sm);
 		return false;
 	}
-
+	
 	/**
 	 * @param clan The Clan of the player trying to register
 	 * @return true if the clan has already registered to a siege for the same day.
@@ -733,64 +739,64 @@ public class Siege implements Siegable
 			final Siege siege = castle.getSiege();
 			if (siege == this)
 				continue;
-
+			
 			if (siege.getSiegeDate().get(Calendar.DAY_OF_WEEK) == getSiegeDate().get(Calendar.DAY_OF_WEEK) && siege.checkSides(clan))
 				return true;
 		}
 		return false;
 	}
-
+	
 	/** Remove all spawned towers. */
 	private void removeTowers()
 	{
 		for (FlameTower ct : _flameTowers)
 			ct.deleteMe();
-
+		
 		for (ControlTower ct : _controlTowers)
 			ct.deleteMe();
-
+		
 		for (Npc ct : _destroyedTowers)
 			ct.deleteMe();
-
+		
 		_flameTowers.clear();
 		_controlTowers.clear();
 		_destroyedTowers.clear();
 	}
-
+	
 	/**
 	 * Save castle siege related to database.
 	 * @param launchTask : if true, launch the start siege task.
 	 */
 	private void saveCastleSiege(boolean launchTask)
 	{
-	    // Para castelos que não são Giran, não atualizar data
-	    if (getCastle().getCastleId() == 3)
-	    {
-	        // Set the next siege date based on current date
-	        setNextSiegeDate();
-	        
-	        // You can edit time anew.
-	        getCastle().setTimeRegistrationOver(false);
-	        
-	        _log.info("Nova data de siege para " + getCastle().getName() + ": " + getCastle().getSiegeDate().getTime());
-	    }
-	    else
-	    {
-	        // Manter data no futuro distante
-	        Calendar farFuture = Calendar.getInstance();
-	        farFuture.add(Calendar.YEAR, 10);
-	        getCastle().getSiegeDate().setTimeInMillis(farFuture.getTimeInMillis());
-	        getCastle().setTimeRegistrationOver(true);
-	    }
-
-	    // Save the new date.
-	    saveSiegeDate();
-
-	    // Prepare start siege task.
-	    if (launchTask)
-	        startAutoTask();
+		// Para castelos que não são Giran, não atualizar data
+		if (getCastle().getCastleId() == 3)
+		{
+			// Set the next siege date based on current date
+			setNextSiegeDate();
+			
+			// You can edit time anew.
+			getCastle().setTimeRegistrationOver(false);
+			
+			_log.info("Nova data de siege para " + getCastle().getName() + ": " + getCastle().getSiegeDate().getTime());
+		}
+		else
+		{
+			// Manter data no futuro distante
+			Calendar farFuture = Calendar.getInstance();
+			farFuture.add(Calendar.YEAR, 10);
+			getCastle().getSiegeDate().setTimeInMillis(farFuture.getTimeInMillis());
+			getCastle().setTimeRegistrationOver(true);
+		}
+		
+		// Save the new date.
+		saveSiegeDate();
+		
+		// Prepare start siege task.
+		if (launchTask)
+			startAutoTask();
 	}
-
+	
 	/**
 	 * Save siege date to database.
 	 */
@@ -801,7 +807,7 @@ public class Siege implements Siegable
 			_siegeTask.cancel(true);
 			_siegeTask = ThreadPool.schedule(new SiegeTask(getCastle()), 1000);
 		}
-
+		
 		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
 			PreparedStatement ps = con.prepareStatement("UPDATE castle SET siegeDate = ?, regTimeOver = ?  WHERE id = ?");
@@ -816,7 +822,7 @@ public class Siege implements Siegable
 			_log.log(Level.WARNING, "Exception: saveSiegeDate(): " + e.getMessage(), e);
 		}
 	}
-
+	
 	/**
 	 * Save registration to database.
 	 * @param clan : The Clan of player.
@@ -826,7 +832,7 @@ public class Siege implements Siegable
 	{
 		if (clan.hasCastle())
 			return;
-
+		
 		switch (type)
 		{
 			case DEFENDER:
@@ -835,13 +841,13 @@ public class Siege implements Siegable
 				if (getDefenderClans().size() + getPendingClans().size() >= Config.MAX_DEFENDERS_NUMBER)
 					return;
 				break;
-
+			
 			default:
 				if (getAttackerClans().size() >= Config.MAX_ATTACKERS_NUMBER)
 					return;
 				break;
 		}
-
+		
 		try (Connection con = L2DatabaseFactory.getInstance().getConnection())
 		{
 			PreparedStatement ps = con.prepareStatement("INSERT INTO siege_clans (clan_id,castle_id,type) VALUES (?,?,?) ON DUPLICATE KEY UPDATE type=?");
@@ -856,98 +862,102 @@ public class Siege implements Siegable
 		{
 			_log.log(Level.WARNING, "Exception: registerClan(Clan clan, SiegeClanType type): " + e.getMessage(), e);
 		}
-
+		
 		_registeredClans.put(clan, type);
 	}
-
+	
 	/**
 	 * Set the date for the next siege.
 	 */
 	private void setNextSiegeDate()
 	{
-	    final Calendar siegeDate = getCastle().getSiegeDate();
-	    
-	    // Verificar se é o castelo de Giran (ID 3)
-	    if (getCastle().getCastleId() == 3)
-	    {
-	        Calendar now = Calendar.getInstance();
-	        
-	        // Criar calendário para a próxima quarta (19:00)
-	        Calendar nextWednesday = (Calendar) now.clone();
-	        nextWednesday.set(Calendar.HOUR_OF_DAY, 19);
-	        nextWednesday.set(Calendar.MINUTE, 0);
-	        nextWednesday.set(Calendar.SECOND, 0);
-	        nextWednesday.set(Calendar.MILLISECOND, 0);
-	        
-	        // Ajustar para a próxima quarta-feira
-	        int daysToAdd = (Calendar.WEDNESDAY - nextWednesday.get(Calendar.DAY_OF_WEEK) + 7) % 7;
-	        if (daysToAdd == 0) {
-	            // Se hoje é quarta, verificar se já passou das 19:00
-	            if (now.get(Calendar.HOUR_OF_DAY) >= 19) {
-	                daysToAdd = 7; // Próxima quarta
-	            }
-	        }
-	        nextWednesday.add(Calendar.DAY_OF_MONTH, daysToAdd);
-	        
-	        // Criar calendário para o próximo domingo (13:00)
-	        Calendar nextSunday = (Calendar) now.clone();
-	        nextSunday.set(Calendar.HOUR_OF_DAY, 13);
-	        nextSunday.set(Calendar.MINUTE, 0);
-	        nextSunday.set(Calendar.SECOND, 0);
-	        nextSunday.set(Calendar.MILLISECOND, 0);
-	        
-	        // Ajustar para o próximo domingo
-	        daysToAdd = (Calendar.SUNDAY - nextSunday.get(Calendar.DAY_OF_WEEK) + 7) % 7;
-	        if (daysToAdd == 0) {
-	            // Se hoje é domingo, verificar se já passou das 13:00
-	            if (now.get(Calendar.HOUR_OF_DAY) >= 13) {
-	                daysToAdd = 7; // Próximo domingo
-	            }
-	        }
-	        nextSunday.add(Calendar.DAY_OF_MONTH, daysToAdd);
-	        
-	        // Log para debug
-	        _log.info("Now: " + now.getTime());
-	        _log.info("Next Wednesday: " + nextWednesday.getTime());
-	        _log.info("Next Sunday: " + nextSunday.getTime());
-	        
-	        // Escolher a próxima data mais próxima
-	        if (nextWednesday.getTimeInMillis() < nextSunday.getTimeInMillis())
-	        {
-	            // Quarta é mais próxima
-	            siegeDate.setTimeInMillis(nextWednesday.getTimeInMillis());
-	            _log.info("Escolhida quarta-feira: " + siegeDate.getTime());
-	        }
-	        else
-	        {
-	            // Domingo é mais próximo (ou igual)
-	            siegeDate.setTimeInMillis(nextSunday.getTimeInMillis());
-	            _log.info("Escolhido domingo: " + siegeDate.getTime());
-	        }
-	    }
-	    else
-	    {
-	        // Para outros castelos, definir data muito no futuro
-	        if (siegeDate.getTimeInMillis() < System.currentTimeMillis())
-	        {
-	            siegeDate.setTimeInMillis(System.currentTimeMillis() + (365L * 24 * 60 * 60 * 1000)); // +1 ano
-	            siegeDate.set(Calendar.DAY_OF_WEEK, Calendar.SATURDAY);
-	            siegeDate.set(Calendar.HOUR_OF_DAY, 0);
-	        }
-	    }
-	    
-	    siegeDate.set(Calendar.MINUTE, 0);
-	    siegeDate.set(Calendar.SECOND, 0);
-	    siegeDate.set(Calendar.MILLISECOND, 0);
-
-	    // Send message and allow registration for next siege.
-	    if (getCastle().getCastleId() == 3)
-	    {
-	        Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.S1_ANNOUNCED_SIEGE_TIME).addString(getCastle().getName()));
-	    }
-	    changeStatus(SiegeStatus.REGISTRATION_OPENED);
+		final Calendar siegeDate = getCastle().getSiegeDate();
+		
+		// Verificar se é o castelo de Giran (ID 3)
+		if (getCastle().getCastleId() == 3)
+		{
+			Calendar now = Calendar.getInstance();
+			
+			// Criar calendário para a próxima quarta (19:00)
+			Calendar nextWednesday = (Calendar) now.clone();
+			nextWednesday.set(Calendar.HOUR_OF_DAY, 19);
+			nextWednesday.set(Calendar.MINUTE, 0);
+			nextWednesday.set(Calendar.SECOND, 0);
+			nextWednesday.set(Calendar.MILLISECOND, 0);
+			
+			// Ajustar para a próxima quarta-feira
+			int daysToAdd = (Calendar.WEDNESDAY - nextWednesday.get(Calendar.DAY_OF_WEEK) + 7) % 7;
+			if (daysToAdd == 0)
+			{
+				// Se hoje é quarta, verificar se já passou das 19:00
+				if (now.get(Calendar.HOUR_OF_DAY) >= 19)
+				{
+					daysToAdd = 7; // Próxima quarta
+				}
+			}
+			nextWednesday.add(Calendar.DAY_OF_MONTH, daysToAdd);
+			
+			// Criar calendário para o próximo domingo (13:00)
+			Calendar nextSunday = (Calendar) now.clone();
+			nextSunday.set(Calendar.HOUR_OF_DAY, 13);
+			nextSunday.set(Calendar.MINUTE, 0);
+			nextSunday.set(Calendar.SECOND, 0);
+			nextSunday.set(Calendar.MILLISECOND, 0);
+			
+			// Ajustar para o próximo domingo
+			daysToAdd = (Calendar.SUNDAY - nextSunday.get(Calendar.DAY_OF_WEEK) + 7) % 7;
+			if (daysToAdd == 0)
+			{
+				// Se hoje é domingo, verificar se já passou das 13:00
+				if (now.get(Calendar.HOUR_OF_DAY) >= 13)
+				{
+					daysToAdd = 7; // Próximo domingo
+				}
+			}
+			nextSunday.add(Calendar.DAY_OF_MONTH, daysToAdd);
+			
+			// Log para debug
+			_log.info("Now: " + now.getTime());
+			_log.info("Next Wednesday: " + nextWednesday.getTime());
+			_log.info("Next Sunday: " + nextSunday.getTime());
+			
+			// Escolher a próxima data mais próxima
+			if (nextWednesday.getTimeInMillis() < nextSunday.getTimeInMillis())
+			{
+				// Quarta é mais próxima
+				siegeDate.setTimeInMillis(nextWednesday.getTimeInMillis());
+				_log.info("Escolhida quarta-feira: " + siegeDate.getTime());
+			}
+			else
+			{
+				// Domingo é mais próximo (ou igual)
+				siegeDate.setTimeInMillis(nextSunday.getTimeInMillis());
+				_log.info("Escolhido domingo: " + siegeDate.getTime());
+			}
+		}
+		else
+		{
+			// Para outros castelos, definir data muito no futuro
+			if (siegeDate.getTimeInMillis() < System.currentTimeMillis())
+			{
+				siegeDate.setTimeInMillis(System.currentTimeMillis() + (365L * 24 * 60 * 60 * 1000)); // +1 ano
+				siegeDate.set(Calendar.DAY_OF_WEEK, Calendar.SATURDAY);
+				siegeDate.set(Calendar.HOUR_OF_DAY, 0);
+			}
+		}
+		
+		siegeDate.set(Calendar.MINUTE, 0);
+		siegeDate.set(Calendar.SECOND, 0);
+		siegeDate.set(Calendar.MILLISECOND, 0);
+		
+		// Send message and allow registration for next siege.
+		if (getCastle().getCastleId() == 3)
+		{
+			Broadcast.toAllOnlinePlayers(SystemMessage.getSystemMessage(SystemMessageId.S1_ANNOUNCED_SIEGE_TIME).addString(getCastle().getName()));
+		}
+		changeStatus(SiegeStatus.REGISTRATION_OPENED);
 	}
-
+	
 	/**
 	 * Spawn control towers.
 	 */
@@ -959,10 +969,10 @@ public class Siege implements Siegable
 			{
 				final L2Spawn spawn = new L2Spawn(NpcTable.getInstance().getTemplate(ts.getId()));
 				spawn.setLoc(ts);
-
+				
 				final ControlTower tower = (ControlTower) spawn.doSpawn(false);
 				tower.setCastle(getCastle());
-
+				
 				_controlTowers.add(tower);
 			}
 			catch (Exception e)
@@ -971,7 +981,7 @@ public class Siege implements Siegable
 			}
 		}
 	}
-
+	
 	/**
 	 * Spawn flame towers.
 	 */
@@ -983,12 +993,12 @@ public class Siege implements Siegable
 			{
 				final L2Spawn spawn = new L2Spawn(NpcTable.getInstance().getTemplate(ts.getId()));
 				spawn.setLoc(ts);
-
+				
 				final FlameTower tower = (FlameTower) spawn.doSpawn(false);
 				tower.setCastle(getCastle());
 				tower.setUpgradeLevel(ts.getUpgradeLevel());
 				tower.setZoneList(ts.getZoneList());
-
+				
 				_flameTowers.add(tower);
 			}
 			catch (Exception e)
@@ -997,27 +1007,27 @@ public class Siege implements Siegable
 			}
 		}
 	}
-
+	
 	public final Castle getCastle()
 	{
 		return _castle;
 	}
-
+	
 	public final boolean isInProgress()
 	{
 		return _siegeStatus == SiegeStatus.IN_PROGRESS;
 	}
-
+	
 	public final boolean isRegistrationOver()
 	{
 		return _siegeStatus != SiegeStatus.REGISTRATION_OPENED;
 	}
-
+	
 	public final boolean isTimeRegistrationOver()
 	{
 		return getCastle().isTimeRegistrationOver();
 	}
-
+	
 	/**
 	 * @return siege registration end date, which always equals siege date minus one day.
 	 */
@@ -1025,39 +1035,39 @@ public class Siege implements Siegable
 	{
 		return getCastle().getSiegeDate().getTimeInMillis() - 86400000;
 	}
-
+	
 	public void endTimeRegistration(boolean automatic)
 	{
 		getCastle().setTimeRegistrationOver(true);
 		if (!automatic)
 			saveSiegeDate();
 	}
-
+	
 	public int getControlTowerCount()
 	{
 		return (int) _controlTowers.stream().filter(lc -> lc.isActive()).count();
 	}
-
+	
 	public List<Npc> getDestroyedTowers()
 	{
 		return _destroyedTowers;
 	}
-
+	
 	public class EndSiegeTask implements Runnable
 	{
 		private final Castle _castle;
-
+		
 		public EndSiegeTask(Castle castle)
 		{
 			_castle = castle;
 		}
-
+		
 		@Override
 		public void run()
 		{
 			if (!isInProgress())
 				return;
-
+			
 			final long timeRemaining = _siegeEndDate.getTimeInMillis() - Calendar.getInstance().getTimeInMillis();
 			if (timeRemaining > 3600000)
 			{
@@ -1088,23 +1098,23 @@ public class Siege implements Siegable
 				_castle.getSiege().endSiege();
 		}
 	}
-
+	
 	private class SiegeTask implements Runnable
 	{
 		private final Castle _castle;
-
+		
 		public SiegeTask(Castle castle)
 		{
 			_castle = castle;
 		}
-
+		
 		@Override
 		public void run()
 		{
 			_siegeTask.cancel(false);
 			if (isInProgress())
 				return;
-
+			
 			if (!isTimeRegistrationOver())
 			{
 				final long regTimeRemaining = getSiegeRegistrationEndDate() - Calendar.getInstance().getTimeInMillis();
@@ -1113,12 +1123,12 @@ public class Siege implements Siegable
 					_siegeTask = ThreadPool.schedule(new SiegeTask(_castle), regTimeRemaining);
 					return;
 				}
-
+				
 				endTimeRegistration(true);
 			}
-
+			
 			final long timeRemaining = getSiegeDate().getTimeInMillis() - Calendar.getInstance().getTimeInMillis();
-
+			
 			if (timeRemaining > 86400000)
 				_siegeTask = ThreadPool.schedule(new SiegeTask(_castle), timeRemaining - 86400000);
 			else if (timeRemaining <= 86400000 && timeRemaining > 13600000)
@@ -1140,29 +1150,29 @@ public class Siege implements Siegable
 				_castle.getSiege().startSiege();
 		}
 	}
-
+	
 	public void addQuestEvent(Quest quest)
 	{
 		if (_questEvents.isEmpty())
 			_questEvents = new ArrayList<>(3);
-
+		
 		_questEvents.add(quest);
 	}
-
+	
 	public List<Quest> getQuestEvents()
 	{
 		return _questEvents;
 	}
-
+	
 	public SiegeStatus getStatus()
 	{
 		return _siegeStatus;
 	}
-
+	
 	protected void changeStatus(SiegeStatus status)
 	{
 		_siegeStatus = status;
-
+		
 		for (Quest quest : _questEvents)
 			quest.onSiegeEvent();
 	}
@@ -1243,7 +1253,7 @@ public class Siege implements Siegable
 	}
 	
 	public void announceToPlayer(String string, boolean bothSides)
-    {
+	{
 		for (Clan siegeClans : getDefenderClans())
 		{
 			Clan clan = ClanTable.getInstance().getClan(siegeClans.getClanId());
@@ -1253,7 +1263,7 @@ public class Siege implements Siegable
 					member.sendMessage(string);
 			}
 		}
-
+		
 		if (bothSides)
 		{
 			for (Clan siegeClans : getAttackerClans())
@@ -1265,8 +1275,8 @@ public class Siege implements Siegable
 						member.sendMessage(string);
 				}
 			}
-		}	    
-    }
+		}
+	}
 	
 	/**
 	 * Verifica se o siege está habilitado para este castelo
@@ -1274,6 +1284,6 @@ public class Siege implements Siegable
 	 */
 	public boolean isSiegeEnabled()
 	{
-	    return getCastle().getCastleId() == 3;
+		return getCastle().getCastleId() == 3;
 	}
 }
