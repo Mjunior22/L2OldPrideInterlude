@@ -82,7 +82,7 @@ public final class RequestPrivateStoreBuy extends L2GameClientPacket
 		
 		if (!player.isGM() && !player.canTrade())
 		{
-			player.sendMessage("You need to wait 12 hours after making a character to use vendor");
+			player.sendMessage("You need to wait " + Config.NEW_CHAR_TRADE_LIMIT_HOURS + " hours after making a character to use vendor");
 			return;
 		}
 

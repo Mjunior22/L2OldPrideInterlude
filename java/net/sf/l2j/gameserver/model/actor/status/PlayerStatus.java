@@ -57,6 +57,10 @@ public class PlayerStatus extends PlayableStatus
 		if (getActiveChar().isDead())
 			return;
 		
+		// KTB : participants don't damage each other.
+		if (Creature.isKtbFriendlyFire(attacker, getActiveChar()))
+			return;
+		
 		// invul handling
 		if (getActiveChar().isInvul())
 		{

@@ -495,14 +495,14 @@ public class Olympiad
 			noble.sendPacket(sm);
 			return false;
 		}
-		if (noble.getLevel() < 86)
+		if (noble.getLevel() < 83)
 		{
 			noble.sendMessage("You must be level 86 or higher to participate in the Olympiad.");
 			return false;
 		}
-		if (noble.getPvpKills() < 1000)
+		if (noble.getPvpKills() < 500)
 		{
-			noble.sendMessage("You must have at least 1000 PvPs to participate in the Olympiad.");
+			noble.sendMessage("You must have at least 500 PvPs to participate in the Olympiad.");
 			return false;
 		}
 		if (getMillisToCompEnd() < 600000)

@@ -159,6 +159,8 @@ public final class Config
 	public static String ADD_CHAR_TITLE;
 	public static boolean NEW_AI_MOVING_ATTACK_CHECK;
 	public static int NEW_AI_MOVING_ATTACK_CHECK_RADIUS;
+	public static boolean NEW_CHAR_TRADE_LIMIT_ENABLED;
+	public static int NEW_CHAR_TRADE_LIMIT_HOURS;
 	
 	// ----------------------------------------
 	// RaidCustomDrop.properties
@@ -2648,6 +2650,8 @@ public final class Config
 		
 		NEW_AI_MOVING_ATTACK_CHECK = l2jmega.getProperty("NewAIMovingAttackCheck", true);
 		NEW_AI_MOVING_ATTACK_CHECK_RADIUS = l2jmega.getProperty("NewAIMovingAttackCheckRadius", 100);
+		NEW_CHAR_TRADE_LIMIT_ENABLED = l2jmega.getProperty("NewCharTradeLimitEnabled", false);
+		NEW_CHAR_TRADE_LIMIT_HOURS = l2jmega.getProperty("NewCharTradeLimitHours", 12);
 		 	
 	}
 	

@@ -193,16 +193,16 @@ public class ElvenRuinsDungeon extends Quest
 	}
 	
 	private static final int MIN_PVP = 200;
-	private static final int MIN_LEVEL = 84;
+	private static final int MIN_LEVEL = 83;
 	private static final int MAX_LEVEL = 91;
 	/** 1 = a lonely player can enter. */
-	private static final int MIN_MEMBERS = 5;
+	private static final int MIN_MEMBERS = 4;
 	private static final int MAX_MEMBERS = 9;
 	/** Maximum distance between the party leader and each member when opening the passage. */
 	private static final int PARTY_RANGE = 1000;
 
 	/** Life time of a dungeon. */
-	private static final int DURATION_MINUTES = 60;
+	private static final int DURATION_MINUTES = 120;
 	/** Time the dungeon stays open once its last player left (a dead player can come back). */
 	private static final int EMPTY_CLOSE_MINUTES = 5;
 	/** Time left once every monster is dead, when they don't respawn. */

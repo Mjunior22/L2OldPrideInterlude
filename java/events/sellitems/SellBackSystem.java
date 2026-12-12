@@ -226,6 +226,114 @@ public class SellBackSystem implements IUserCommandHandler
 		RETURN_CONFIGS.put(9158, new ReturnItemsConfig("Returns crafting materials").addReturnItem(3487, 3).addReturnItem(3496, 3333).addReturnItem(6392, 1));
 		
 		RETURN_CONFIGS.put(9159, new ReturnItemsConfig("Returns crafting materials").addReturnItem(3487, 3).addReturnItem(3496, 3333).addReturnItem(6392, 1));
+		
+		// ========== PRIDE WEAPONS ==========
+		RETURN_CONFIGS.put(9630, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		RETURN_CONFIGS.put(9631, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		RETURN_CONFIGS.put(9632, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 11).addReturnItem(6321, 11).addReturnItem(9706, 8).addReturnItem(9708, 11));
+		
+		RETURN_CONFIGS.put(9633, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		RETURN_CONFIGS.put(9634, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		RETURN_CONFIGS.put(9635, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		RETURN_CONFIGS.put(9636, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		RETURN_CONFIGS.put(9637, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		RETURN_CONFIGS.put(9638, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		RETURN_CONFIGS.put(9639, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 11).addReturnItem(6321, 11).addReturnItem(9706, 8).addReturnItem(9708, 11));
+		
+		RETURN_CONFIGS.put(9640, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		RETURN_CONFIGS.put(9641, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		RETURN_CONFIGS.put(9642, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		RETURN_CONFIGS.put(9643, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		RETURN_CONFIGS.put(9644, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 2).addReturnItem(3487, 16).addReturnItem(6321, 16).addReturnItem(9706, 8).addReturnItem(9708, 16));
+		
+		// ========== PRIDE ARMORS ==========
+		RETURN_CONFIGS.put(9530, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9531, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9532, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9533, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9534, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9535, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9536, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9537, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9538, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9539, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9540, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9541, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9542, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9543, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		RETURN_CONFIGS.put(9544, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 8).addReturnItem(6321, 6).addReturnItem(9706, 3).addReturnItem(9708, 6));
+		
+		// ========== EPIC ACC ==========
+		RETURN_CONFIGS.put(8561, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+         
+		RETURN_CONFIGS.put(8560, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		 
+		RETURN_CONFIGS.put(8187, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8914, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8915, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8562, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8565, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8918, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8936, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8566, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8569, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8911, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8916, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8923, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8920, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		RETURN_CONFIGS.put(8181, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 16).addReturnItem(3496, 8000).addReturnItem(6321, 25).addReturnItem(9708, 10).addReturnItem(9706, 3));
+		
+		// ========== EPIC TATTOO ==========
+		RETURN_CONFIGS.put(15700, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 10).addReturnItem(6321, 10).addReturnItem(9708, 10).addReturnItem(9706, 5));
+		
+		RETURN_CONFIGS.put(15701, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 10).addReturnItem(6321, 10).addReturnItem(9708, 10).addReturnItem(9706, 5));
+		
+		RETURN_CONFIGS.put(15702, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 10).addReturnItem(6321, 10).addReturnItem(9708, 10).addReturnItem(9706, 5));
+		
+		RETURN_CONFIGS.put(15703, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 10).addReturnItem(6321, 10).addReturnItem(9708, 10).addReturnItem(9706, 5));
+		
+		RETURN_CONFIGS.put(15704, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 10).addReturnItem(6321, 10).addReturnItem(9708, 10).addReturnItem(9706, 5));
+		
+		RETURN_CONFIGS.put(15705, new ReturnItemsConfig("Returns crafting materials").addReturnItem(6393, 1).addReturnItem(3487, 10).addReturnItem(6321, 10).addReturnItem(9708, 10).addReturnItem(9706, 5));
 	}
 	
 	// Método de compatibilidade
@@ -627,7 +735,7 @@ public class SellBackSystem implements IUserCommandHandler
 					player.addItem("SellBackSystem", 15004, 1, null, true);
 				}
 				else
-					player.addItem("SellBackSystem", returnItemId, returnCount, null, true);	
+					player.addItem("SellBackSystem", returnItemId, returnCount, null, true);
 			}
 			else
 				player.addItem("SellBackSystem", returnItemId, returnCount, null, true);
@@ -1014,11 +1122,11 @@ public class SellBackSystem implements IUserCommandHandler
 	
 	public static void changePage(Player player, int page)
 	{
-	    // Validar página
-	    if (page < 1)
-	        page = 1;
-	    
-	    // Mostrar a interface com a página solicitada
-	    showSellInterface(player, page);
+		// Validar página
+		if (page < 1)
+			page = 1;
+		
+		// Mostrar a interface com a página solicitada
+		showSellInterface(player, page);
 	}
 }

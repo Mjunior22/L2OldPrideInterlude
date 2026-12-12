@@ -12025,12 +12025,12 @@ public class Player extends Playable
 			}
 			else if (getPvpKills() >= 3250 && getPvpKills() <= 4249)
 			{
-				getAppearance().setNameColor(Integer.decode("0x0055FF"));
+				getAppearance().setNameColor(Integer.decode("0x3366ff"));
 				getAppearance().setTitleColor(Integer.decode("0x555555"));
 			}
 			else if (getPvpKills() >= 4250 && getPvpKills() <= 5999)
 			{
-				getAppearance().setNameColor(Integer.decode("0xFF4499"));
+				getAppearance().setNameColor(Integer.decode("0xFF5599"));
 				getAppearance().setTitleColor(Integer.decode("0x555555"));
 			}
 			else if (getPvpKills() >= 6000 && getPvpKills() <= 12499)
@@ -12059,9 +12059,9 @@ public class Player extends Playable
 			else if (getPvpKills() >= 2500 && getPvpKills() <= 3249)
 				getAppearance().setNameColor(Integer.decode("0xFFFF00"));
 			else if (getPvpKills() >= 3250 && getPvpKills() <= 4249)
-				getAppearance().setNameColor(Integer.decode("0x0055FF"));
+				getAppearance().setNameColor(Integer.decode("0x3366ff"));
 			else if (getPvpKills() >= 4250 && getPvpKills() <= 5999)
-				getAppearance().setNameColor(Integer.decode("0xFF4499"));
+				getAppearance().setNameColor(Integer.decode("0xFF5599"));
 			else if (getPvpKills() >= 6000 && getPvpKills() <= 12499)
 				getAppearance().setNameColor(Integer.decode("0x555555"));
 			else if (getPvpKills() >= 12500)
@@ -14377,32 +14377,32 @@ public class Player extends Playable
 	
 	public void AddGeneralReward()
 	{
-		addItem("Boss Reward", Config.GENERAL_BOSS_REWARD, 1, this, true);
+		addItem("Boss Reward", Config.GENERAL_BOSS_REWARD, isVip() ? 2 : 1, this, true);
 	}
 	
 	public void AddGeneralEventReward()
 	{
-		addItem("Boss Reward", Config.GENERAL_BOSS_REWARD, 1, this, true);
+		addItem("Boss Reward", Config.GENERAL_BOSS_REWARD, isVip() ? 2 : 1, this, true);
 	}
 	
 	public void AddLastHitReward()
 	{
-		addItem("Boss Reward", Config.LAST_HIT_BOSS_REWARD, 1, this, true);
+		addItem("Boss Reward", Config.LAST_HIT_BOSS_REWARD, isVip() ? 2 : 1, this, true);
 	}
 	
 	public void AddLastHitEventReward()
 	{
-		addItem("Boss Reward", Config.LAST_HIT_BOSS_REWARD, 1, this, true);
+		addItem("Boss Reward", Config.LAST_HIT_BOSS_REWARD, isVip() ? 2 : 1, this, true);
 	}
 	
 	public void AddGreaterDamageReward()
 	{
-		addItem("Boss Reward", Config.GREATER_DAMAGE_BOSS_REWARD, 1, this, true);
+		addItem("Boss Reward", Config.GREATER_DAMAGE_BOSS_REWARD, isVip() ? 2 : 1, this, true);
 	}
 	
 	public void AddGreaterDamageEventReward()
 	{
-		addItem("Boss Reward", Config.GREATER_DAMAGE_BOSS_REWARD, 1, this, true);
+		addItem("Boss Reward", Config.GREATER_DAMAGE_BOSS_REWARD, isVip() ? 2 : 1, this, true);
 	}
 	
 	private boolean _AllowPlayersCont;
@@ -14783,43 +14783,43 @@ public class Player extends Playable
 		{
 			return false;
 		}
-//		if (TvT._started)
-//		{
-//			for (int i = 0; i < TvT._teamsX.size(); i++)
-//			{
-//				if (isInsideRadius(TvT._teamsX.get(i), TvT._teamsY.get(i), 100, false))
-//				{
-//					if (_inEventTvT && _teamNameTvT.equalsIgnoreCase(TvT._teams.get(i)))
-//						return true;
-//				}
-//			}
-//		}
-//		if (Domination._started)
-//		{
-//			if (!_inEventDomi)
-//				return false;
-//			if (_teamNameDomi.equalsIgnoreCase(Domination._teams.get(0)))
-//			{
-//				for (int i = 0; i < Domination._teamsX.size(); i++)
-//				{
-//					if (isInsideRadius(Domination._teamsX.get(i), Domination._teamsY.get(i), 100, false))
-//					{
-//						return true;
-//					}
-//				}
-//			}
-//		}
-//		if (CTF._started)
-//		{
-//			for (int i = 0; i < CTF._teamsX.size(); i++)
-//			{
-//				if (isInsideRadius(CTF._teamsX.get(i), CTF._teamsY.get(i), 100, false))
-//				{
-//					if (_inEventCTF && _teamNameCTF.equalsIgnoreCase(CTF._teams.get(i)))
-//						return true;
-//				}
-//			}
-//		}
+		// if (TvT._started)
+		// {
+		// for (int i = 0; i < TvT._teamsX.size(); i++)
+		// {
+		// if (isInsideRadius(TvT._teamsX.get(i), TvT._teamsY.get(i), 100, false))
+		// {
+		// if (_inEventTvT && _teamNameTvT.equalsIgnoreCase(TvT._teams.get(i)))
+		// return true;
+		// }
+		// }
+		// }
+		// if (Domination._started)
+		// {
+		// if (!_inEventDomi)
+		// return false;
+		// if (_teamNameDomi.equalsIgnoreCase(Domination._teams.get(0)))
+		// {
+		// for (int i = 0; i < Domination._teamsX.size(); i++)
+		// {
+		// if (isInsideRadius(Domination._teamsX.get(i), Domination._teamsY.get(i), 100, false))
+		// {
+		// return true;
+		// }
+		// }
+		// }
+		// }
+		// if (CTF._started)
+		// {
+		// for (int i = 0; i < CTF._teamsX.size(); i++)
+		// {
+		// if (isInsideRadius(CTF._teamsX.get(i), CTF._teamsY.get(i), 100, false))
+		// {
+		// if (_inEventCTF && _teamNameCTF.equalsIgnoreCase(CTF._teams.get(i)))
+		// return true;
+		// }
+		// }
+		// }
 		return false;
 	}
 	
@@ -15497,7 +15497,10 @@ public class Player extends Playable
 	public long getRemainingTradeTime()
 	{
 		long currentTime = System.currentTimeMillis();
-		long remaining = 12 * 60 * 60 * 1000 - (currentTime - _charCreationTime);
+		if (!Config.NEW_CHAR_TRADE_LIMIT_ENABLED)
+			return 0;
+		
+		long remaining = Config.NEW_CHAR_TRADE_LIMIT_HOURS * 3600000L - (currentTime - _charCreationTime);
 		
 		return Math.max(0, remaining);
 	}

@@ -28,6 +28,7 @@ import events.oldpride.Domination;
 import events.oldpride.HuntingGround;
 import events.oldpride.TvT;
 import events.oldpride.ktb.KTBEvent;
+import phantom.FakePlayer;
 
 /**
  * This class represents all Playable characters in the world.<BR>
@@ -158,8 +159,12 @@ public abstract class Playable extends Creature
 			{
 				if (!player.isInClanwarWith(actingPlayer))
 				{
-					if (awardPvp && (player.isInGludin() || actingPlayer.isInGludin()) && (player.getPvpKills() >= 4500 && actingPlayer.getPvpKills() < player.getPvpKills() / 2.5))
-						awardPvp = false;
+					if (!(actingPlayer instanceof FakePlayer))
+					{
+						if (awardPvp && (player.isInGludin() || actingPlayer.isInGludin()) && (player.getPvpKills() >= 4500 && actingPlayer.getPvpKills() < player.getPvpKills() / 2.5))
+							awardPvp = false;
+					}
+					
 				}
 			}
 			

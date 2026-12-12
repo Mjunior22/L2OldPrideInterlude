@@ -15,21 +15,25 @@ public class SummonStatus extends PlayableStatus
 	{
 		super(activeChar);
 	}
-
+	
 	@Override
 	public void reduceHp(double value, Creature attacker)
 	{
 		reduceHp(value, attacker, true, false, false, false);
 	}
-
+	
 	@Override
 	public void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption, boolean bypassCP)
 	{
 		if (getActiveChar().isDead())
 			return;
-
+		
+		// KTB : participants don't damage each other.
+		if (Creature.isKtbFriendlyFire(attacker, getActiveChar()))
+			return;
+		
 		final Player owner = getActiveChar().getOwner();
-
+		
 		// We deny the duel, no matter if damage has been done or not.
 		if (attacker != null)
 		{
@@ -37,19 +41,19 @@ public class SummonStatus extends PlayableStatus
 			if (attackerPlayer != null && (owner == null || owner.getDuelId() != attackerPlayer.getDuelId()))
 				attackerPlayer.setDuelState(DuelState.INTERRUPTED);
 		}
-
+		
 		super.reduceHp(value, attacker, awake, isDOT, isHPConsumption, false);
-
+		
 		// Since damages have been done, we can send damage message and EVT_ATTACKED notification.
 		if (attacker != null)
 		{
 			if (!isDOT && owner != null)
 				owner.sendPacket(SystemMessage.getSystemMessage((getActiveChar() instanceof Servitor) ? SystemMessageId.SUMMON_RECEIVED_DAMAGE_S2_BY_S1 : SystemMessageId.PET_RECEIVED_S2_DAMAGE_BY_S1).addCharName(attacker).addNumber((int) value));
-
+			
 			getActiveChar().getAI().notifyEvent(CtrlEvent.EVT_ATTACKED, attacker);
 		}
 	}
-
+	
 	@Override
 	public Summon getActiveChar()
 	{

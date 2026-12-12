@@ -256,7 +256,8 @@ public class Attackable extends Npc
 		int maxDamage = 0;
 		long totalDamage = 0;
 		
-		final Player playera = lastAttacker.getActingPlayer();
+		// lastAttacker e null quando o proprio monstro se mata (skill suicida).
+		final Player playera = (lastAttacker != null) ? lastAttacker.getActingPlayer() : null;
 		
 		if (playera == null)
 			return;

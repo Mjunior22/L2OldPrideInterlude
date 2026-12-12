@@ -121,6 +121,7 @@ import events.oldpride.DM;
 import events.oldpride.Domination;
 import events.oldpride.HuntingGround;
 import events.oldpride.TvT;
+import events.oldpride.ktb.KTBEvent;
 
 /**
  * An instance type extending {@link WorldObject} which represents the mother class of all character objects of the world such as players, NPCs and monsters.
@@ -6292,6 +6293,7 @@ public abstract class Creature extends WorldObject
 	 * @param skill The L2Skill to use
 	 * @param targets The table of WorldObject targets
 	 */
+	@SuppressWarnings("null")
 	public final void callSkill(L2Skill skill, WorldObject[] targets)
 	{
 		try
@@ -6303,6 +6305,20 @@ public abstract class Creature extends WorldObject
 			// Check if the toggle skill effects are already in progress on the L2Character
 			if (skill.isToggle() && getFirstEffect(skill.getId()) != null)
 				return;
+			
+			// KTB : offensive skills and debuffs never reach the other participants.
+			if ((skill.isOffensive() || skill.isDebuff()) && targets != null)
+			{
+				final List<WorldObject> allowed = new ArrayList<>(targets.length);
+				for (WorldObject obj : targets)
+				{
+					if (!(obj instanceof Creature && isKtbFriendlyFire(this, (Creature) obj)))
+						allowed.add(obj);
+				}
+				
+				if (allowed.size() != targets.length)
+					targets = allowed.toArray(new WorldObject[allowed.size()]);
+			}
 			
 			final Player player = getActingPlayer();
 			boolean updatedPvPStatus = false;
@@ -6515,7 +6531,7 @@ public abstract class Creature extends WorldObject
 				}
 				else // removes on target[0]
 				{
-					if (targets[0] instanceof Creature)
+					if (targets.length > 0 && targets[0] instanceof Creature)
 					{
 						for (L2Effect e : ((Creature) targets[0]).getAllEffects())
 						{
@@ -6714,9 +6730,9 @@ public abstract class Creature extends WorldObject
 				float expPenalty = 111 - lvlDiff * 10;
 				
 				if (getLevel() >= 87)
-					expPenalty /= 8;
-				else if (getLevel() >= 86)
 					expPenalty /= 5;
+				else if (getLevel() >= 86)
+					expPenalty /= 3;
 				else if (getLevel() >= 85)
 					expPenalty /= 2;
 				
@@ -7376,6 +7392,23 @@ public abstract class Creature extends WorldObject
 	{
 		_isStopMov = value;
 	}
+	
+	/**
+		 * @param attacker 
+	 * @param target 
+	 * @return true if both are different players taking part in a running KTB event (pets and summons count for their owner).
+		 */
+		public static boolean isKtbFriendlyFire(Creature attacker, Creature target)
+		{
+			if (attacker == null || target == null || !KTBEvent.isStarted())
+				return false;
+			
+			final Player attackerPlayer = attacker.getActingPlayer();
+			final Player targetPlayer = target.getActingPlayer();
+			
+			return attackerPlayer != null && targetPlayer != null && attackerPlayer != targetPlayer && attackerPlayer._inEventKTB && targetPlayer._inEventKTB;
+		}
+		
 	
 	final public boolean CanAttackDueToInEvent(Creature target)
 	{
