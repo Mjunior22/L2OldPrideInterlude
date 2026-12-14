@@ -33,6 +33,7 @@ import net.sf.l2j.gameserver.network.serverpackets.ActionFailed;
 import net.sf.l2j.gameserver.network.serverpackets.L2GameServerPacket;
 import net.sf.l2j.gameserver.network.serverpackets.ServerClose;
 
+import custom.ghostlogout.GhostLogoutManager;
 import hwid.Hwid;
 
 /**
@@ -433,20 +434,27 @@ public class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> impleme
 		Player player = World.getInstance().getPlayer(objectId);
 		if (player != null)
 		{
-			// exploit prevention, should not happens in normal way
-			_log.severe("Attempt of double login: " + player.getName() + "(" + objectId + ") " + getAccountName());
-			
-			if (player.getClient() != null)
-				player.getClient().closeNow();
+			// Fake logout: remove the ghost from town and keep going with a normal login, at the original position.
+			if (GhostLogoutManager.getInstance().isGhost(player))
+				GhostLogoutManager.getInstance().release(player);
 			else
-				player.deleteMe();
-			
-			return null;
+			{
+				// exploit prevention, should not happens in normal way
+				_log.severe("Attempt of double login: " + player.getName() + "(" + objectId + ") " + getAccountName());
+				
+				if (player.getClient() != null)
+					player.getClient().closeNow();
+				else
+					player.deleteMe();
+				
+				return null;
+			}
 		}
 		
 		player = Player.restore(objectId);
 		if (player != null)
 		{
+			GhostLogoutManager.getInstance().onCharacterRestored(player);
 			player.setRunning(); // running is default
 			player.standUp(); // standing is default
 			
@@ -599,6 +607,10 @@ public class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> impleme
 						
 						return;
 					}
+					
+					// Fake logout: the character stays visible in town and the account is released.
+					if (GhostLogoutManager.getInstance().tryCreateGhost(getActiveChar(), getAccountName()))
+						return;
 				}
 				cleanMe(fast);
 			}
@@ -644,6 +656,17 @@ public class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> impleme
 			
 			return canSetShop;
 		}
+	}
+	
+	/**
+	 * Called when the character kept by this (already closed) client stops being a ghost. The normal CleanupTask is NOT used on purpose: it would send a logout for the account to the login server while the player is logging in again.
+	 */
+	public void releaseGhostClient()
+	{
+		if (_autoSaveInDB != null)
+			_autoSaveInDB.cancel(true);
+		
+		setActiveChar(null);
 	}
 	
 	public void cleanMe(boolean fast)
@@ -784,53 +807,53 @@ public class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> impleme
 	 */
 	public void execute(ReceivablePacket<L2GameClient> packet)
 	{
-	    // Flood protection moderada
-	    if (getStats().countFloods())
-	    {
-	        // Em vez de desconectar, apenas limpa a queue e avisa
-	        _log.warning("Client " + toString() + " - High packet rate detected, clearing queue");
-	        resetPacketQueue();
-	        
-	        // Envia mensagem educativa para o player
-	        if (getActiveChar() != null)
-	        {
-	            getActiveChar().sendMessage("Please avoid holding keys for too long.");
-	        }
-	        return;
-	    }
-	    
-	    if (!_packetQueue.offer(packet))
-	    {
-	        if (getStats().countQueueOverflow())
-	        {
-//	            _log.warning("Client " + toString() + " - Queue overflow, clearing queue");
-	            resetPacketQueue();
-	        }
-	        else
-	        {
-	            sendPacket(ActionFailed.STATIC_PACKET);
-	        }
-	        return;
-	    }
-	    
-	    if (_queueLock.isLocked())
-	        return;
-	    
-	    try
-	    {
-	        // Limite aumentado para 15 pacotes em estado connected
-	        if (_state == GameClientState.CONNECTED && getStats().processedPackets > 15)
-	        {
-	            _log.warning("Client " + toString() + " - Too many packets in non-authed state");
-	            closeNow();
-	            return;
-	        }
-	        
-	        ThreadPool.execute(this);
-	    }
-	    catch (RejectedExecutionException e)
-	    {
-	    }
+		// Flood protection moderada
+		if (getStats().countFloods())
+		{
+			// Em vez de desconectar, apenas limpa a queue e avisa
+			_log.warning("Client " + toString() + " - High packet rate detected, clearing queue");
+			resetPacketQueue();
+			
+			// Envia mensagem educativa para o player
+			if (getActiveChar() != null)
+			{
+				getActiveChar().sendMessage("Please avoid holding keys for too long.");
+			}
+			return;
+		}
+		
+		if (!_packetQueue.offer(packet))
+		{
+			if (getStats().countQueueOverflow())
+			{
+				// _log.warning("Client " + toString() + " - Queue overflow, clearing queue");
+				resetPacketQueue();
+			}
+			else
+			{
+				sendPacket(ActionFailed.STATIC_PACKET);
+			}
+			return;
+		}
+		
+		if (_queueLock.isLocked())
+			return;
+		
+		try
+		{
+			// Limite aumentado para 15 pacotes em estado connected
+			if (_state == GameClientState.CONNECTED && getStats().processedPackets > 15)
+			{
+				_log.warning("Client " + toString() + " - Too many packets in non-authed state");
+				closeNow();
+				return;
+			}
+			
+			ThreadPool.execute(this);
+		}
+		catch (RejectedExecutionException e)
+		{
+		}
 	}
 	
 	@Override
@@ -977,7 +1000,8 @@ public class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> impleme
 		_married = married;
 	}
 	
-	@SuppressWarnings({
+	@SuppressWarnings(
+	{
 		"resource",
 		"null"
 	})
@@ -1000,7 +1024,7 @@ public class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> impleme
 			}
 			else
 			{
-				_log.warning(toString()+" has no account name in database wtf ");
+				_log.warning(toString() + " has no account name in database wtf ");
 			}
 			
 			statement.close();
@@ -1011,31 +1035,37 @@ public class L2GameClient extends MMOClient<MMOConnection<L2GameClient>> impleme
 		}
 		finally
 		{
-			try { con1.close(); } catch (Exception e) {}
+			try
+			{
+				con1.close();
+			}
+			catch (Exception e)
+			{
+			}
 		}
 	}
-
+	
 	/**
 	 * Limpa a fila de pacotes de forma segura - usado quando detectado flood moderado
 	 */
 	public void resetPacketQueue()
 	{
-	    if (_queueLock.tryLock())
-	    {
-	        try 
-	        {
-//	            int cleared = _packetQueue.size();
-	            _packetQueue.clear();
-//	            _log.info("Cleared " + cleared + " packets from " + toString() + " queue (anti-freeze)");
-	            
-	            // Reseta os contadores de flood
-	            getStats()._floodDetected = false;
-	            getStats()._queueOverflowDetected = false;
-	        } 
-	        finally 
-	        {
-	            _queueLock.unlock();
-	        }
-	    }
+		if (_queueLock.tryLock())
+		{
+			try
+			{
+				// int cleared = _packetQueue.size();
+				_packetQueue.clear();
+				// _log.info("Cleared " + cleared + " packets from " + toString() + " queue (anti-freeze)");
+				
+				// Reseta os contadores de flood
+				getStats()._floodDetected = false;
+				getStats()._queueOverflowDetected = false;
+			}
+			finally
+			{
+				_queueLock.unlock();
+			}
+		}
 	}
 }

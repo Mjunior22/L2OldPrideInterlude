@@ -112,6 +112,8 @@ import net.sf.l2j.gameserver.xmlfactory.XMLDocumentFactory;
 import net.sf.l2j.util.DeadLockDetector;
 import net.sf.l2j.util.IPv4Filter;
 
+import custom.castlereward.CastleRewardManager;
+import custom.ghostlogout.GhostLogoutManager;
 import custom.mpcard.CardDonationManager;
 import custom.paypal.PayPalDonationManager;
 import custom.pix.DonationManager;
@@ -297,6 +299,12 @@ public class GameServer
 		StringUtil.printSection("OfflineShop Started");
 		if ((Config.OFFLINE_TRADE_ENABLE || Config.OFFLINE_CRAFT_ENABLE) && Config.RESTORE_OFFLINERS)
 			OfflineStoresData.getInstance().restoreOfflineTraders();
+		
+		StringUtil.printSection("Ghost Logout");
+		GhostLogoutManager.getInstance().load();
+		
+		StringUtil.printSection("Castle Reward");
+		CastleRewardManager.getInstance().load();
 		
 		StringUtil.printSection("Four Sepulchers");
 		FourSepulchersManager.getInstance().init();

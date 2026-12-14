@@ -3,12 +3,15 @@ package net.sf.l2j.gameserver.handler.itemhandlers;
 import net.sf.l2j.commons.random.Rnd;
 
 import net.sf.l2j.gameserver.data.ItemTable;
+import net.sf.l2j.gameserver.data.xml.ArmorSetData;
 import net.sf.l2j.gameserver.data.xml.AugmentationData;
 import net.sf.l2j.gameserver.handler.IItemHandler;
 import net.sf.l2j.gameserver.model.L2Augmentation;
 import net.sf.l2j.gameserver.model.actor.Playable;
 import net.sf.l2j.gameserver.model.actor.instance.Player;
+import net.sf.l2j.gameserver.model.item.ArmorSet;
 import net.sf.l2j.gameserver.model.item.instance.ItemInstance;
+import net.sf.l2j.gameserver.network.SystemMessageId;
 import net.sf.l2j.gameserver.network.serverpackets.ActionFailed;
 import net.sf.l2j.gameserver.network.serverpackets.ExVariationResult;
 import net.sf.l2j.gameserver.network.serverpackets.InventoryUpdate;
@@ -39,32 +42,24 @@ public class ExtractIt implements IItemHandler
 		9618,
 		9619
 	};
-	private static final int _uniqueArmorsIds[] =
+	// The 3 Unique shields, always given together with the set.
+	private static final int _uniqueShieldsIds[] =
 	{
 		9601,
 		9621,
-		9622,
-		9500,
+		9622
+	};
+	
+	// Chest id of each Unique armor set (the key used by ArmorSetData): Dread Heavy/Light/Robe and Titanium Heavy/Light/Robe.
+	// The pieces (chest, legs, head, gloves, feet) are read from armorSets.xml, so they are never listed here.
+	private static final int _uniqueArmorSetsChestIds[] =
+	{
 		9501,
-		9502,
-		9503,
 		9504,
-		9505,
-		9506,
 		9507,
-		9508,
-		9509,
-		9510,
-		9511,
 		9512,
-		9513,
-		9514,
 		9515,
-		9516,
-		9517,
-		9518,
-		9519,
-		9520
+		9518
 	};
 	private static final int _epicAccessoriesIds[] =
 	{
@@ -352,35 +347,11 @@ public class ExtractIt implements IItemHandler
 			}
 			else if (itemId == 9752) // UNIQUE ARMOR CHEST LV1
 			{
-				final ItemInstance weap1 = ItemTable.getInstance().createItem("Chest", _uniqueArmorsIds[Rnd.get(0, 23)], 1, activeChar);
-				int enchantLevel = enchantItem();
-				weap1.setEnchantLevel(enchantLevel);
-				InventoryUpdate iu = new InventoryUpdate();
-				iu.addModifiedItem(weap1);
-				activeChar.sendPacket(iu);
-				StatusUpdate su = new StatusUpdate(activeChar.getObjectId());
-				su.addAttribute(StatusUpdate.CUR_LOAD, activeChar.getCurrentLoad());
-				activeChar.sendPacket(su);
-				// lets see
-				activeChar.destroyItem("Extract", item, 1, activeChar, false);
-				activeChar.getInventory().addItem("create", weap1, activeChar, null);
-				activeChar.sendMessage("Congratulations! You just earned a random Unique Armor");
+				giveRandomUniqueArmorSet(activeChar, item, enchantItem());
 			}
 			else if (itemId == 9753) // UNIQUE ARMOR CHEST LV2
 			{
-				final ItemInstance weap1 = ItemTable.getInstance().createItem("Chest", _uniqueArmorsIds[Rnd.get(0, 23)], 1, activeChar);
-				int enchantLevel = enchantItem1();
-				weap1.setEnchantLevel(enchantLevel);
-				InventoryUpdate iu = new InventoryUpdate();
-				iu.addModifiedItem(weap1);
-				activeChar.sendPacket(iu);
-				StatusUpdate su = new StatusUpdate(activeChar.getObjectId());
-				su.addAttribute(StatusUpdate.CUR_LOAD, activeChar.getCurrentLoad());
-				activeChar.sendPacket(su);
-				// lets see
-				activeChar.destroyItem("Extract", item, 1, activeChar, false);
-				activeChar.getInventory().addItem("create", weap1, activeChar, null);
-				activeChar.sendMessage("Congratulations! You just earned a random Unique Armor");
+				giveRandomUniqueArmorSet(activeChar, item, enchantItem1());
 			}
 			else if (itemId == 9754) // EPIC ACCESSORIES CHEST
 			{
@@ -552,6 +523,66 @@ public class ExtractIt implements IItemHandler
 			}
 		}
 		activeChar.sendPacket(ActionFailed.STATIC_PACKET);
+	}
+	
+	/**
+	 * Gives a COMPLETE random Unique armor set (all its pieces) plus the 3 Unique shields, all with the same enchant level, and consumes the chest.
+	 * @param activeChar : The player opening the chest.
+	 * @param chest : The chest item being used.
+	 * @param enchantLevel : Enchant level applied to every piece of the set.
+	 */
+	private static void giveRandomUniqueArmorSet(Player activeChar, ItemInstance chest, int enchantLevel)
+	{
+		final ArmorSet armorSet = ArmorSetData.getInstance().getSet(_uniqueArmorSetsChestIds[Rnd.get(_uniqueArmorSetsChestIds.length)]);
+		if (armorSet == null)
+		{
+			activeChar.sendMessage("The armor set of this chest is not configured. Please contact an administrator.");
+			return;
+		}
+		
+		// Slots without a piece in the set are 0 (e.g. robes without gloves/boots).
+		int pieces = 0;
+		for (int pieceId : armorSet.getSetItemsId())
+			if (pieceId > 0)
+				pieces++;
+		
+		pieces += _uniqueShieldsIds.length;
+		
+		// Checked BEFORE consuming the chest, so no piece is lost.
+		if (!activeChar.getInventory().validateCapacity(pieces))
+		{
+			activeChar.sendPacket(SystemMessageId.SLOTS_FULL);
+			return;
+		}
+		
+		activeChar.destroyItem("Extract", chest, 1, activeChar, false);
+		
+		final InventoryUpdate iu = new InventoryUpdate();
+		for (int pieceId : armorSet.getSetItemsId())
+		{
+			if (pieceId <= 0)
+				continue;
+			
+			final ItemInstance piece = ItemTable.getInstance().createItem("Chest", pieceId, 1, activeChar);
+			piece.setEnchantLevel(enchantLevel);
+			activeChar.getInventory().addItem("create", piece, activeChar, null);
+			iu.addModifiedItem(piece);
+		}
+		
+		for (int shieldId : _uniqueShieldsIds)
+		{
+			final ItemInstance shield = ItemTable.getInstance().createItem("Chest", shieldId, 1, activeChar);
+			shield.setEnchantLevel(enchantLevel);
+			activeChar.getInventory().addItem("create", shield, activeChar, null);
+			iu.addModifiedItem(shield);
+		}
+		activeChar.sendPacket(iu);
+		
+		final StatusUpdate su = new StatusUpdate(activeChar.getObjectId());
+		su.addAttribute(StatusUpdate.CUR_LOAD, activeChar.getCurrentLoad());
+		activeChar.sendPacket(su);
+		
+		activeChar.sendMessage("Congratulations! You just earned a random Unique Armor Set: " + armorSet + " + 3 Unique Shields (+" + enchantLevel + ")");
 	}
 	
 	private static int enchantItem()

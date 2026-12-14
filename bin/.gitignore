@@ -1,7 +1,14 @@
-/net/
-/phantom/
+/CustomMods/
+/banned_ips.properties
+/clans.properties
 /custom/
+/events.properties
 /events/
+/geoengine.properties
 /hwid/
 /inertia/
+/logging.properties
+/loginserver.properties
 /luna/
+/net/
+/phantom/

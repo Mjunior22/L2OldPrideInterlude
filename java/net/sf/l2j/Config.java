@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.StringTokenizer;
+import java.util.function.Function;
 import java.util.logging.Logger;
 
 import net.sf.l2j.commons.config.ExProperties;
@@ -802,6 +803,18 @@ public final class Config
 	public static boolean HWID_DUNGEONS_CHECK;
 	public static int HWID_ZONES_MAX_WINDOWS;
 	public static int HWID_AUTOFARM_MAX_WINDOWS;
+	
+	// Ghost logout (fake logout kept in town)
+	public static boolean GHOST_LOGOUT_ENABLE;
+	public static int GHOST_MAX_HOURS;
+	public static int GHOST_RANDOM_OFFSET;
+	public static List<int[]> GHOST_POINTS = new ArrayList<>();
+	
+	// Castle reward (daily items in the warehouse of the clan that owns a castle)
+	public static boolean CASTLE_REWARD_ENABLE;
+	public static int CASTLE_REWARD_INTERVAL_HOURS;
+	public static List<int[]> CASTLE_REWARD_BASE = new ArrayList<>();
+	public static final Map<Integer, List<int[]>> CASTLE_REWARD_BY_CASTLE = new HashMap<>();
 	
 	public static int MONSTER_SKILL_CHANCE;
 	public static int MONSTER_SKILL_SHORT_CHANCE;
@@ -2465,6 +2478,62 @@ public final class Config
 		HWID_ZONES_MAX_WINDOWS = Math.max(1, Integer.parseInt(l2jmega.getProperty("hwidzone_max_windows", "1")));
 		HWID_AUTOFARM_MAX_WINDOWS = Math.max(1, Integer.parseInt(l2jmega.getProperty("hwidautofarm_max_windows", "1")));
 		
+		GHOST_LOGOUT_ENABLE = Boolean.parseBoolean(l2jmega.getProperty("GhostLogoutEnable", "false"));
+		GHOST_MAX_HOURS = Integer.parseInt(l2jmega.getProperty("GhostLogoutMaxHours", "72"));
+		GHOST_RANDOM_OFFSET = Integer.parseInt(l2jmega.getProperty("GhostLogoutRandomOffset", "80"));
+		// Castle reward. Each list is "itemId,count,chance%;itemId,count,chance%;...".
+		final Function<String, List<int[]>> parseRewards = (text) ->
+		{
+			final List<int[]> list = new ArrayList<>();
+			for (String entry : text.split(";"))
+			{
+				final String[] v = entry.trim().split(",");
+				if (v.length != 3)
+					continue;
+				try
+				{
+					list.add(new int[]
+					{
+						Integer.parseInt(v[0].trim()),
+						Integer.parseInt(v[1].trim()),
+						Math.max(0, Math.min(100, Integer.parseInt(v[2].trim())))
+					});
+				}
+				catch (NumberFormatException e)
+				{
+					_log.warning("CastleReward: invalid entry '" + entry + "'.");
+				}
+			}
+			return list;
+		};
+		CASTLE_REWARD_ENABLE = Boolean.parseBoolean(l2jmega.getProperty("CastleRewardEnable", "false"));
+		CASTLE_REWARD_INTERVAL_HOURS = Integer.parseInt(l2jmega.getProperty("CastleRewardIntervalHours", "24"));
+		CASTLE_REWARD_BASE = parseRewards.apply(l2jmega.getProperty("CastleRewardBase", ""));
+		CASTLE_REWARD_BY_CASTLE.clear();
+		for (int castleId = 1; castleId <= 9; castleId++)
+			CASTLE_REWARD_BY_CASTLE.put(castleId, parseRewards.apply(l2jmega.getProperty("CastleReward" + castleId, "")));
+		
+		GHOST_POINTS.clear();
+		for (String entry : l2jmega.getProperty("GhostLogoutPoints", "").split(";"))
+		{
+			final String[] xyz = entry.trim().split(",");
+			if (xyz.length != 3)
+				continue;
+			try
+			{
+				GHOST_POINTS.add(new int[]
+				{
+					Integer.parseInt(xyz[0].trim()),
+					Integer.parseInt(xyz[1].trim()),
+					Integer.parseInt(xyz[2].trim())
+				});
+			}
+			catch (NumberFormatException e)
+			{
+				_log.warning("GhostLogoutPoints: invalid entry '" + entry + "'.");
+			}
+		}
+		
 		MONSTER_SKILL_CHANCE = Integer.parseInt(l2jmega.getProperty("monster_skill_chance", "50"));
 		MONSTER_SKILL_SHORT_CHANCE = Integer.parseInt(l2jmega.getProperty("monster_skill_short_chance", "50"));
 		MONSTER_SKILL_RANGED_CHANCE = Integer.parseInt(l2jmega.getProperty("monster_skill_ranged_chance", "50"));
@@ -2652,7 +2721,7 @@ public final class Config
 		NEW_AI_MOVING_ATTACK_CHECK_RADIUS = l2jmega.getProperty("NewAIMovingAttackCheckRadius", 100);
 		NEW_CHAR_TRADE_LIMIT_ENABLED = l2jmega.getProperty("NewCharTradeLimitEnabled", false);
 		NEW_CHAR_TRADE_LIMIT_HOURS = l2jmega.getProperty("NewCharTradeLimitHours", 12);
-		 	
+		
 	}
 	
 	/**
