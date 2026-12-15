@@ -1186,6 +1186,36 @@ public class Player extends Playable
 	}
 	
 	/**
+ 	 */
+	private static final String ACC_DISPLAY_MEMO = "accDisplay";
+	
+	/** 0 = show all, 1 = hide hair accessory, 2 = hide face accessory, 3 = hide both. 
+	 * @return */
+	public int getAccDisplay()
+	{
+		return getMemos().getInteger(ACC_DISPLAY_MEMO, 0);
+	}
+	
+	public void setAccDisplay(int mode)
+	{
+		getMemos().set(ACC_DISPLAY_MEMO, mode);
+		getMemos().storeMe();
+	}
+	
+	/**
+	 * Visual filter for appearance packets. The item stays equipped and keeps its stats.
+	 * @param slot : PAPERDOLL_HAIR or PAPERDOLL_FACE.
+	 * @param itemId : the id which would be sent to the client.
+	 * @return 0 if the player hid that accessory, itemId otherwise.
+	 */
+	public int filterAccessory(int slot, int itemId)
+	{
+		final int mode = getAccDisplay();
+		final int flag = (slot == Inventory.PAPERDOLL_FACE) ? 2 : 1;
+		return (mode & flag) != 0 ? 0 : itemId;
+	}
+	
+	/**
 	 * @return player memos.
 	 */
 	public PlayerMemo getMemos()

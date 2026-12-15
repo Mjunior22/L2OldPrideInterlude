@@ -47,39 +47,39 @@ import luna.IBypassHandler;
 public final class RequestBypassToServer extends L2GameClientPacket
 {
 	private static final Logger GMAUDIT_LOG = Logger.getLogger("gmaudit");
-
+	
 	private String _command;
-
+	
 	private static ArrayList<IBypassHandler> _handlers = new ArrayList<>();
 	
 	public static void register(IBypassHandler handler)
 	{
 		_handlers.add(handler);
 	}
-
+	
 	@Override
 	protected void readImpl()
 	{
 		_command = readS();
 	}
-
+	
 	@Override
 	protected void runImpl()
 	{
 		if (!FloodProtectors.performAction(getClient(), Action.SERVER_BYPASS))
 			return;
-
+		
 		final Player activeChar = getClient().getActiveChar();
 		if (activeChar == null)
 			return;
-
+		
 		if (_command.isEmpty())
 		{
 			_log.info(activeChar.getName() + " sent an empty requestBypass packet.");
 			activeChar.logout();
 			return;
 		}
-
+		
 		try
 		{
 			for (final var handler : _handlers)
@@ -98,27 +98,27 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			if (_command.startsWith("admin_"))
 			{
 				String command = _command.split(" ")[0];
-
+				
 				IAdminCommandHandler ach = AdminCommandHandler.getInstance().getAdminCommandHandler(command);
 				if (ach == null)
 				{
 					if (activeChar.isGM())
 						activeChar.sendMessage("The command " + command.substring(6) + " doesn't exist.");
-
+					
 					_log.warning("No handler registered for admin command '" + command + "'");
 					return;
 				}
-
+				
 				if (!AdminData.getInstance().hasAccess(command, activeChar.getAccessLevel()))
 				{
 					activeChar.sendMessage("You don't have the access rights to use this command.");
 					_log.warning(activeChar.getName() + " tried to use admin command " + command + " without proper Access Level.");
 					return;
 				}
-
+				
 				if (Config.GMAUDIT)
 					GMAUDIT_LOG.info(activeChar.getName() + " [" + activeChar.getObjectId() + "] used '" + _command + "' command on: " + ((activeChar.getTarget() != null) ? activeChar.getTarget().getName() : "none"));
-
+				
 				ach.useAdminCommand(_command, activeChar);
 			}
 			else if (_command.startsWith("player_help "))
@@ -129,21 +129,21 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			{
 				if (!activeChar.validateBypass(_command))
 					return;
-
+				
 				int endOfId = _command.indexOf('_', 5);
 				String id;
 				if (endOfId > 0)
 					id = _command.substring(4, endOfId);
 				else
 					id = _command.substring(4);
-
+				
 				try
 				{
 					final WorldObject object = World.getInstance().getObject(Integer.parseInt(id));
 					if (_command.substring(endOfId + 1).startsWith("tvt_player_join "))
 					{
 						final String teamName = _command.substring(endOfId + 1).substring(16);
-
+						
 						if (TvT.is_joining())
 							TvT.addPlayer(activeChar, teamName);
 						else
@@ -183,7 +183,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 					else if (_command.substring(endOfId + 1).startsWith("ctf_player_join "))
 					{
 						final String teamName = _command.substring(endOfId + 1).substring(16);
-
+						
 						if (CTF.is_joining())
 							CTF.addPlayer(activeChar, teamName);
 						else
@@ -196,11 +196,11 @@ public final class RequestBypassToServer extends L2GameClientPacket
 						else
 							activeChar.sendMessage("The event is already started. You can not leave now!");
 					}
-
+					
 					if (_command.substring(endOfId + 1).startsWith("hg_player_join "))
 					{
 						final String teamName = _command.substring(endOfId + 1).substring(16);
-
+						
 						if (HuntingGround.is_joining())
 							HuntingGround.addPlayer(activeChar, teamName);
 						else
@@ -225,11 +225,11 @@ public final class RequestBypassToServer extends L2GameClientPacket
 						else
 							activeChar.sendMessage("The event is Is offline.");
 					}
-
+					
 					if (_command.substring(endOfId + 1).startsWith("domi_player_join "))
 					{
 						final String teamName = _command.substring(endOfId + 1).substring(16);
-
+						
 						if (Domination.is_joining())
 							Domination.addPlayer(activeChar, teamName);
 						else
@@ -254,7 +254,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 						else
 							activeChar.sendMessage("The event is Is offline.");
 					}
-
+					
 					if (_command.substring(endOfId + 1).startsWith("dm_player_join "))
 					{
 						if (DM.is_joining())
@@ -281,10 +281,10 @@ public final class RequestBypassToServer extends L2GameClientPacket
 						else
 							activeChar.sendMessage("The event is Is offline.");
 					}
-
+					
 					else if (object != null && object instanceof Npc && endOfId > 0 && ((Npc) object).canInteract(activeChar))
 						((Npc) object).onBypassFeedback(activeChar, _command.substring(endOfId + 1));
-
+					
 					activeChar.sendPacket(ActionFailed.STATIC_PACKET);
 				}
 				catch (NumberFormatException nfe)
@@ -292,32 +292,52 @@ public final class RequestBypassToServer extends L2GameClientPacket
 				}
 			}
 			
+			else if (_command.startsWith("promo_list"))
+			{
+				int page = 1;
+				try
+				{
+					page = Integer.parseInt(_command.substring(10).trim());
+				}
+				catch (NumberFormatException e)
+				{
+					// sem número: primeira página
+				}
+				PromoService.getInstance().showActiveCodes(activeChar, page);
+			}
+			else if (_command.equals("promo_back"))
+			{
+				final NpcHtmlMessage html = new NpcHtmlMessage(0);
+				html.setFile("data/html/custom/promocode.htm");
+				activeChar.sendPacket(html);
+			}
+			
 			else if (_command.startsWith("promo_redeem_"))
 			{
 				try
-		        {
-		            String[] split = _command.split(" ");
-
-		            if (split.length < 2)
-		            {
-		                activeChar.sendMessage("Enter a code.");
-		                return;
-		            }
-
-		            String code = split[1].trim().toUpperCase();
-
-		            // sanitização básica
-		            code = code.replaceAll("[^A-Z0-9]", "");
-
-		            PromoService.getInstance().redeem(activeChar, code);
-		        }
-		        catch (Exception e)
-		        {
-		            activeChar.sendMessage("Error processing code.");
-		            e.printStackTrace();
-		        }
+				{
+					String[] split = _command.split(" ");
+					
+					if (split.length < 2)
+					{
+						activeChar.sendMessage("Enter a code.");
+						return;
+					}
+					
+					String code = split[1].trim().toUpperCase();
+					
+					// sanitização básica
+					code = code.replaceAll("[^A-Z0-9]", "");
+					
+					PromoService.getInstance().redeem(activeChar, code);
+				}
+				catch (Exception e)
+				{
+					activeChar.sendMessage("Error processing code.");
+					e.printStackTrace();
+				}
 			}
-
+			
 			else if (_command.startsWith("gem_"))
 			{
 				String action = _command.substring(4);
@@ -334,51 +354,51 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			// Processa escolha de número do Dice Event
 			else if (_command.startsWith("_dice_choose "))
 			{
-			    if (DieEventManager.isInProgress())
-			    {
-			        try
-			        {
-			            String numStr = _command.substring(12).trim();
-			            int number = Integer.parseInt(numStr);
-			            DieEventManager.processNumberChoice(activeChar, number);
-			        }
-			        catch (NumberFormatException e)
-			        {
-			            activeChar.sendMessage("Invalid number! Use _dice_choose <1-6>");
-			        }
-			    }
-			    else
-			        activeChar.sendMessage("The Dice Event is not in progress!");
+				if (DieEventManager.isInProgress())
+				{
+					try
+					{
+						String numStr = _command.substring(12).trim();
+						int number = Integer.parseInt(numStr);
+						DieEventManager.processNumberChoice(activeChar, number);
+					}
+					catch (NumberFormatException e)
+					{
+						activeChar.sendMessage("Invalid number! Use _dice_choose <1-6>");
+					}
+				}
+				else
+					activeChar.sendMessage("The Dice Event is not in progress!");
 			}
 			
 			else if (_command.startsWith("_bbpage"))
-		    {
-		        try
-		        {
-		            // Extrair número da página do comando
-		            // Formato esperado: "_bbpage 2"
-		            String[] parts = _command.split(" ");
-		            if (parts.length >= 2)
-		            {
-		                int page = Integer.parseInt(parts[1]);
-		                SellBackSystem.changePage(activeChar, page);
-		            }
-		            else
-		                SellBackSystem.openSellInterface(activeChar);
-		        }
-		        catch (NumberFormatException e)
-		        {
-		            System.out.println("ERROR: Invalid page number in command: " + _command);
-		            activeChar.sendMessage("Invalid page number.");
-		            SellBackSystem.openSellInterface(activeChar);
-		        }
-		        catch (Exception e)
-		        {
-		            System.out.println("ERROR processing _bbpage: " + e.getMessage());
-		            e.printStackTrace();
-		            activeChar.sendMessage("Error changing page.");
-		        }
-		    }
+			{
+				try
+				{
+					// Extrair número da página do comando
+					// Formato esperado: "_bbpage 2"
+					String[] parts = _command.split(" ");
+					if (parts.length >= 2)
+					{
+						int page = Integer.parseInt(parts[1]);
+						SellBackSystem.changePage(activeChar, page);
+					}
+					else
+						SellBackSystem.openSellInterface(activeChar);
+				}
+				catch (NumberFormatException e)
+				{
+					System.out.println("ERROR: Invalid page number in command: " + _command);
+					activeChar.sendMessage("Invalid page number.");
+					SellBackSystem.openSellInterface(activeChar);
+				}
+				catch (Exception e)
+				{
+					System.out.println("ERROR processing _bbpage: " + e.getMessage());
+					e.printStackTrace();
+					activeChar.sendMessage("Error changing page.");
+				}
+			}
 			
 			else if (_command.startsWith("_bbsellitem"))
 			{
@@ -424,7 +444,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 				// Abrir interface de venda
 				SellBackSystem.openSellInterface(activeChar);
 			}
-
+			
 			else if (_command.startsWith("pot_"))
 			{
 				String action = _command.substring(4);
@@ -437,7 +457,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 				{
 				}
 			}
-
+			
 			else if (_command.startsWith("trinity_change_class"))
 			{
 				final int id = Integer.parseInt(_command.split(" ")[1]);
@@ -455,7 +475,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			{
 				activeChar.sendPacket(new ExHeroList());
 			}
-
+			
 			// Navigate throught Manor windows
 			else if (_command.startsWith("manor_menu_select?"))
 			{
@@ -471,7 +491,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			{
 				if (!activeChar.validateBypass(_command))
 					return;
-
+				
 				String[] str = _command.substring(6).trim().split(" ", 2);
 				if (str.length == 1)
 					activeChar.processQuestEvent(str[0], "");
@@ -529,7 +549,6 @@ public final class RequestBypassToServer extends L2GameClientPacket
 				break;
 			}
 			
-			
 			case "chest":
 			{
 				if (Config.DRESS_ME_CHESTS.keySet().contains(type))
@@ -570,7 +589,7 @@ public final class RequestBypassToServer extends L2GameClientPacket
 		}
 		
 		p.broadcastUserInfo();
-		//		sendEditWindow(p, part);
+		// sendEditWindow(p, part);
 	}
 	
 	public static void stealTarget(Player p, String part)
@@ -581,14 +600,13 @@ public final class RequestBypassToServer extends L2GameClientPacket
 			return;
 		}
 		
-		Player t = (Player)p.getTarget();
+		Player t = (Player) p.getTarget();
 		
 		if (p.getDressMeData() == null)
 		{
 			DressMeData dmd = new DressMeData();
 			p.setDressMeData(dmd);
 		}
-		
 		
 		switch (part)
 		{
@@ -704,15 +722,15 @@ public final class RequestBypassToServer extends L2GameClientPacket
 		
 		p.broadcastUserInfo();
 	}
-
+	
 	private static void playerHelp(Player activeChar, String path)
 	{
 		if (path.indexOf("..") != -1)
 			return;
-
+		
 		final StringTokenizer st = new StringTokenizer(path);
 		final String[] cmd = st.nextToken().split("#");
-
+		
 		final NpcHtmlMessage html = new NpcHtmlMessage(0);
 		html.setFile("data/html/help/" + cmd[0]);
 		if (cmd.length > 1)

@@ -124,8 +124,8 @@ public class CharInfo extends L2GameServerPacket
 				writeD(_inv.getPaperdollItemId(Inventory.PAPERDOLL_RHAND));
 			}
 			
-			writeD(_activeChar.isInGludin() ? 0 : _inv.getPaperdollItemId(Inventory.PAPERDOLL_HAIR));
-			writeD(_activeChar.isInGludin() ? 0 : _inv.getPaperdollItemId(Inventory.PAPERDOLL_FACE));
+			writeD(_activeChar.filterAccessory(Inventory.PAPERDOLL_HAIR, _activeChar.isInGludin() ? 0 : _inv.getPaperdollItemId(Inventory.PAPERDOLL_HAIR)));
+			writeD(_activeChar.filterAccessory(Inventory.PAPERDOLL_FACE, _activeChar.isInGludin() ? 0 : _inv.getPaperdollItemId(Inventory.PAPERDOLL_FACE)));
 		}
 		else
 		{
@@ -139,8 +139,8 @@ public class CharInfo extends L2GameServerPacket
 			writeD(_activeChar.getDressMeData() == null ? _inv.getPaperdollItemId(Inventory.PAPERDOLL_FEET) : (_activeChar.getDressMeData().getBootsId() == 0 ? _inv.getPaperdollItemId(Inventory.PAPERDOLL_FEET) : _activeChar.getDressMeData().getBootsId()));
 			writeD(_inv.getPaperdollItemId(Inventory.PAPERDOLL_BACK));
 			writeD(_inv.getPaperdollItemId(Inventory.PAPERDOLL_RHAND));
-			writeD(_activeChar.getDressMeData() == null ? _inv.getPaperdollItemId(Inventory.PAPERDOLL_FACE) : (_activeChar.getDressMeData().getHelmetId() == 0 ? _inv.getPaperdollItemId(Inventory.PAPERDOLL_FACE) : _activeChar.getDressMeData().getHelmetId()));
-			writeD(_activeChar.getDressMeData() == null ? _inv.getPaperdollItemId(Inventory.PAPERDOLL_HAIR) : (_activeChar.getDressMeData().getHelmetId() == 0 ? _inv.getPaperdollItemId(Inventory.PAPERDOLL_HAIR) : _activeChar.getDressMeData().getHelmetId()));
+			writeD(_activeChar.filterAccessory(Inventory.PAPERDOLL_FACE, _activeChar.getDressMeData() == null ? _inv.getPaperdollItemId(Inventory.PAPERDOLL_FACE) : (_activeChar.getDressMeData().getHelmetId() == 0 ? _inv.getPaperdollItemId(Inventory.PAPERDOLL_FACE) : _activeChar.getDressMeData().getHelmetId())));
+			writeD(_activeChar.filterAccessory(Inventory.PAPERDOLL_HAIR, _activeChar.getDressMeData() == null ? _inv.getPaperdollItemId(Inventory.PAPERDOLL_HAIR) : (_activeChar.getDressMeData().getHelmetId() == 0 ? _inv.getPaperdollItemId(Inventory.PAPERDOLL_HAIR) : _activeChar.getDressMeData().getHelmetId())));
 		}
 		
 		

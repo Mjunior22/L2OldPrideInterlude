@@ -36,7 +36,7 @@ public class DerbyTrackManager
 	protected static final Logger LOG = Logger.getLogger(DerbyTrackManager.class.getName());
 
 	private static final String SAVE_HISTORY = "INSERT INTO mdt_history (race_id, first, second, odd_rate) VALUES (?,?,?,?)";
-	private static final String LOAD_HISTORY = "SELECT * FROM mdt_history";
+	private static final String LOAD_HISTORY = "SELECT * FROM mdt_history ORDER BY race_id";
 	private static final String LOAD_BETS = "SELECT * FROM mdt_bets";
 	private static final String SAVE_BETS = "REPLACE INTO mdt_bets (lane_id, bet) VALUES (?,?)";
 	private static final String CLEAR_BETS = "UPDATE mdt_bets SET bet = 0";
@@ -139,6 +139,17 @@ public class DerbyTrackManager
 		return _raceNumber;
 	}
 
+	public HistoryInfo getHistoryInfo(int raceId)
+	{
+		for (int i = _history.size() - 1; i >= 0; i--)
+		{
+			final HistoryInfo info = _history.get(i);
+			if (info.getRaceId() == raceId)
+				return info;
+		}
+		return null;
+	}
+	
 	public List<HistoryInfo> getHistory()
 	{
 		return _history;
@@ -221,7 +232,7 @@ public class DerbyTrackManager
 			while (rs.next())
 			{
 				_history.add(new HistoryInfo(rs.getInt("race_id"), rs.getInt("first"), rs.getInt("second"), rs.getDouble("odd_rate")));
-				_raceNumber++;
+				_raceNumber = rs.getInt("race_id") + 1;
 			}
 		}
 		catch (SQLException e)

@@ -242,7 +242,7 @@ public class DerbyTrackManagerNpc extends Folk
 			final int bet = ticket.getCustomType2() * 100;
 
 			// Retrieve HistoryInfo for that race.
-			final HistoryInfo info = DerbyTrackManager.getInstance().getHistory().get(raceId - 1);
+			final HistoryInfo info = DerbyTrackManager.getInstance().getHistoryInfo(raceId);
 			if (info == null)
 			{
 				super.onBypassFeedback(player, "Chat 0");
@@ -284,7 +284,7 @@ public class DerbyTrackManagerNpc extends Folk
 			final int bet = ticket.getCustomType2() * 100;
 
 			// Retrieve HistoryInfo for that race.
-			final HistoryInfo info = DerbyTrackManager.getInstance().getHistory().get(raceId - 1);
+			final HistoryInfo info = DerbyTrackManager.getInstance().getHistoryInfo(raceId);
 			if (info == null)
 			{
 				super.onBypassFeedback(player, "Chat 0");

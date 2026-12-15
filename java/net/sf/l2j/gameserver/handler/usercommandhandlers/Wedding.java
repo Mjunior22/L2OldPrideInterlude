@@ -45,6 +45,7 @@ public class Wedding implements IVoicedCommandHandler
 		"rbkills",
 		"roll",
 		"accD",
+		"accd",
 		"cloakD",
 		"lockdown",
 		"lockdowntime",
@@ -67,7 +68,32 @@ public class Wedding implements IVoicedCommandHandler
 			return goToLove(activeChar);
 		else if (command.startsWith("marrytime")) // Zgirl
 			return marrytime(activeChar);
+		else if (command.equalsIgnoreCase("accD"))
+			return toggleAccessories(activeChar);
 		return false;
+	}
+	
+	private static boolean toggleAccessories(Player activeChar)
+	{
+		final int mode = (activeChar.getAccDisplay() + 1) % 4;
+		activeChar.setAccDisplay(mode);
+		
+		switch (mode)
+		{
+			case 1:
+				activeChar.sendMessage("Your hair accessory is now hidden.");
+				break;
+			case 2:
+				activeChar.sendMessage("Your face accessory is now hidden.");
+				break;
+			case 3:
+				activeChar.sendMessage("Both of your accessories are now hidden.");
+				break;
+			default:
+				activeChar.sendMessage("Displaying both of your accessories.");
+		}
+		activeChar.broadcastUserInfo();
+		return true;
 	}
 	
 	@SuppressWarnings({
