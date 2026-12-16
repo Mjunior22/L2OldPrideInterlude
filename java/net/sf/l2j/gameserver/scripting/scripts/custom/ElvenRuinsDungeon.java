@@ -176,6 +176,15 @@ public class ElvenRuinsDungeon extends Quest
 	/** Where the players appear inside the ruins. With the zone mode, it must be inside the zone (a warning is written at startup otherwise). */
 	private static final Location ENTRY = new Location(48730, 248465, -6157);
 
+	/**
+	 * Id of the teleport NPC which stands next to the arrival point as soon as a dungeon opens. Only the party leader can use it, to take the whole party back to the real world. By default it is the guide itself (no NPC to create : inside a dungeon, the guide only talks about leaving). Put the id of another NPC (it must exist in data/xml/npcs) to use a different one.
+	 */
+	private static final int EXIT_NPC_ID = ENTRY_NPC_ID;
+	/** Where the teleport NPC stands, inside the dungeon. */
+	private static final Location EXIT_NPC_LOC = new Location(47848, 248312, -6360);
+	/** Maximum distance between the teleport NPC and each member of the party, when the leader uses it. */
+	private static final int EXIT_RANGE = 600;
+
 	/** One monster to spawn in a dungeon. */
 	private static final class MonsterSpawn
 	{
@@ -229,6 +238,18 @@ public class ElvenRuinsDungeon extends Quest
 		addStartNpc(ENTRY_NPC_ID);
 		addTalkId(ENTRY_NPC_ID);
 		addFirstTalkId(ENTRY_NPC_ID);
+
+		if (EXIT_NPC_ID != ENTRY_NPC_ID)
+		{
+			if (NpcTable.getInstance().getTemplate(EXIT_NPC_ID) == null)
+				_log.warning(NAME + " dungeon: the teleport NPC " + EXIT_NPC_ID + " doesn't exist in data/xml/npcs, it will not appear in the dungeons.");
+			else
+			{
+				addStartNpc(EXIT_NPC_ID);
+				addTalkId(EXIT_NPC_ID);
+				addFirstTalkId(EXIT_NPC_ID);
+			}
+		}
 
 		checkSettings();
 	}
@@ -302,6 +323,10 @@ public class ElvenRuinsDungeon extends Quest
 		if (player.getQuestState(getName()) == null)
 			newQuestState(player);
 
+		// The same NPC id can be the guide (normal world) or the teleporter (inside a dungeon).
+		if (npc.getInstanceId() != 0)
+			return exitPage();
+
 		return mainPage(player);
 	}
 
@@ -310,6 +335,9 @@ public class ElvenRuinsDungeon extends Quest
 	{
 		if (player.getQuestState(getName()) == null)
 			newQuestState(player);
+
+		if (npc.getInstanceId() != 0)
+			return exitPage();
 
 		return mainPage(player);
 	}
@@ -322,6 +350,12 @@ public class ElvenRuinsDungeon extends Quest
 
 		if (event.equalsIgnoreCase("return"))
 			return comeBack(player);
+
+		if (event.equalsIgnoreCase("teleporter"))
+			return exitPage();
+
+		if (event.equalsIgnoreCase("exit"))
+			return leave(npc, player);
 
 		return mainPage(player);
 	}
@@ -354,6 +388,52 @@ public class ElvenRuinsDungeon extends Quest
 		return sb.toString();
 	}
 
+	private String exitPage()
+	{
+		return "<html><body>Elven Ruins Teleporter:<br>Your party leader can take everybody back to where you came from.<br>Every member of the party must stand close to me.<br><a action=\"bypass -h Quest " + getName() + " exit\">Take the party out of the ruins</a></body></html>";
+	}
+
+	private String exitMessage(String text)
+	{
+		return "<html><body>Elven Ruins Teleporter:<br>" + text + "<br><a action=\"bypass -h Quest " + getName() + " teleporter\">Back</a></body></html>";
+	}
+
+	/**
+	 * The party leader takes every member who is inside the dungeon back to the real world. They all must stand close to the teleporter.
+	 * @param npc : The teleporter.
+	 * @param leader : The player who talks to it.
+	 * @return null when the party is teleported, else a message.
+	 */
+	private String leave(Npc npc, Player leader)
+	{
+		final Instance instance = InstanceManager.getInstance().getInstance(leader.getInstanceId());
+		if (instance == null || !instance.getName().equals(NAME) || npc.getInstanceId() != instance.getId())
+			return exitMessage("You are not inside the ruins.");
+
+		final List<Player> group = new ArrayList<>();
+		if (leader.isInParty())
+		{
+			if (leader.getParty().getPartyLeaderOID() != leader.getObjectId())
+				return exitMessage("Only the party leader can use the teleporter.");
+
+			// Members who are not inside (they already left) are not concerned.
+			for (Player member : leader.getParty().getMembers())
+				if (member.getInstanceId() == instance.getId())
+					group.add(member);
+		}
+		else
+			group.add(leader);
+
+		for (Player member : group)
+			if (!member.isInsideRadius(npc, EXIT_RANGE, true, false))
+				return exitMessage(member.getName() + " is too far from the teleporter. Everybody must stand close to it.");
+
+		for (Player member : group)
+			instance.exit(member);
+
+		return null;
+	}
+
 	private String message(String text)
 	{
 		return "<html><body>Elven Ruins Guide:<br>" + text + "<br><a action=\"bypass -h Quest " + getName() + " main\">Back</a></body></html>";
@@ -376,7 +456,7 @@ public class ElvenRuinsDungeon extends Quest
 		else
 			members.addAll(Collections.singletonList(leader));
 
-		if (members.size() < MIN_MEMBERS)
+		if (members.size() < MIN_MEMBERS && !leader.isGM())
 			return message("You need at least " + MIN_MEMBERS + " adventurers.");
 
 		if (members.size() > MAX_MEMBERS)
@@ -422,6 +502,8 @@ public class ElvenRuinsDungeon extends Quest
 
 		for (MonsterSpawn spawn : spawns)
 			instance.spawn(spawn.template, spawn.x, spawn.y, spawn.z, spawn.heading, RESPAWN_SECONDS);
+
+		spawnExitNpc(instance);
 
 		final long cooldownEnd = now + COOLDOWN_HOURS * 3600000L;
 		for (Player member : members)
@@ -676,11 +758,35 @@ public class ElvenRuinsDungeon extends Quest
 				return;
 
 			self[0].cancel(false);
-			instance.broadcast("The Elven Ruins have been cleared ! The passage closes in " + CLEARED_CLOSE_MINUTES + " minute(s).");
+			instance.broadcast("The Elven Ruins have been cleared ! The passage closes in " + CLEARED_CLOSE_MINUTES + " minute(s). Your party leader can use the teleporter to take everybody out.");
 			instance.shortenTo(CLEARED_CLOSE_MINUTES * 60000L);
 		}, 10000, 5000);
 
 		instance.addTask(self[0]);
+	}
+
+	/**
+	 * Make the teleport NPC stand inside a new dungeon. It is NOT created with {@link Instance#spawn}, because the dungeon counts those to know when every monster is dead : the instance still removes it when it closes.
+	 * @param instance : The new dungeon.
+	 */
+	private static void spawnExitNpc(Instance instance)
+	{
+		final NpcTemplate template = NpcTable.getInstance().getTemplate(EXIT_NPC_ID);
+		if (template == null)
+			return;
+
+		try
+		{
+			final L2Spawn spawn = new L2Spawn(template);
+			spawn.setLoc(EXIT_NPC_LOC.getX(), EXIT_NPC_LOC.getY(), EXIT_NPC_LOC.getZ(), 0);
+			spawn.setInstanceId(instance.getId());
+			spawn.setRespawnState(false);
+			spawn.doSpawn(false);
+		}
+		catch (Exception e)
+		{
+			_log.warning(NAME + " dungeon: the teleport NPC couldn't be spawned in the instance " + instance.getId() + ": " + e);
+		}
 	}
 
 	private static String formatTime(long ms)
