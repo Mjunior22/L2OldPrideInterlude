@@ -68,9 +68,19 @@ private static final Logger LOGGER = Logger.getLogger(CastleRewardManager.class.
 		
 		// First run: one interval from now. Otherwise: when the interval since the last reward ends (at least 1 minute after the boot, so the server is fully up).
 		final long now = System.currentTimeMillis();
-		final long delay = (last == 0) ? interval : Math.max(60000L, last + interval - now);
+
+		// First run: store the starting point now, so a server restart before the first reward does not reset the 24h counter.
+		if (last == 0)
+		{
+			saveLastRewardTime();
+			last = now;
+		}
+		final long delay = Math.max(60000L, last + interval - now);
 		
 		ThreadPool.scheduleAtFixedRate(this::rewardAll, delay, interval);
+		
+		if (Config.CASTLE_REWARD_BASE.isEmpty() && Config.CASTLE_REWARD_BY_CASTLE.values().stream().allMatch(List::isEmpty))
+			LOGGER.warning("CastleRewardManager: enabled, but no items are configured (CastleRewardBase / CastleReward1..9 in L2OldPride.ini).");
 		
 		LOGGER.info("CastleRewardManager: next reward in " + (delay / 60000L) + " minute(s), every " + Config.CASTLE_REWARD_INTERVAL_HOURS + " hour(s).");
 	}
