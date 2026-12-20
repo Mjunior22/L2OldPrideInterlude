@@ -816,6 +816,14 @@ public final class Config
 	public static List<int[]> CASTLE_REWARD_BASE = new ArrayList<>();
 	public static final Map<Integer, List<int[]>> CASTLE_REWARD_BY_CASTLE = new HashMap<>();
 	
+	public static boolean RAID_RANDOM_RESPAWN_ENABLE;
+	public static int[] RAID_RANDOM_RESPAWN_HOURS =
+	{
+		9,
+		12,
+		15
+	};
+	
 	public static int MONSTER_SKILL_CHANCE;
 	public static int MONSTER_SKILL_SHORT_CHANCE;
 	public static int MONSTER_SKILL_RANGED_CHANCE;
@@ -2477,6 +2485,26 @@ public final class Config
 		HWID_DUNGEONS_CHECK = Boolean.parseBoolean(l2jmega.getProperty("hwiddungeon_check", "true"));
 		HWID_ZONES_MAX_WINDOWS = Math.max(1, Integer.parseInt(l2jmega.getProperty("hwidzone_max_windows", "1")));
 		HWID_AUTOFARM_MAX_WINDOWS = Math.max(1, Integer.parseInt(l2jmega.getProperty("hwidautofarm_max_windows", "1")));
+		
+		// Random respawn for raid bosses that are NOT wanted bosses and NOT in the rotation. Hours list: "9,12,15".
+		RAID_RANDOM_RESPAWN_ENABLE = Boolean.parseBoolean(l2jmega.getProperty("RaidRandomRespawnEnable", "true"));
+		final List<Integer> randomHours = new ArrayList<>();
+		for (String h : l2jmega.getProperty("RaidRandomRespawnHours", "9,12,15").split(","))
+		{
+			try
+			{
+				final int hours = Integer.parseInt(h.trim());
+				if (hours > 0)
+					randomHours.add(hours);
+			}
+			catch (NumberFormatException e)
+			{
+				_log.warning("RaidRandomRespawnHours: invalid value '" + h + "'.");
+			}
+		}
+		if (randomHours.isEmpty())
+			randomHours.addAll(Arrays.asList(9, 12, 15));
+		RAID_RANDOM_RESPAWN_HOURS = randomHours.stream().mapToInt(Integer::intValue).toArray();
 		
 		GHOST_LOGOUT_ENABLE = Boolean.parseBoolean(l2jmega.getProperty("GhostLogoutEnable", "false"));
 		GHOST_MAX_HOURS = Integer.parseInt(l2jmega.getProperty("GhostLogoutMaxHours", "72"));

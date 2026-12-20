@@ -158,7 +158,12 @@ public class L2SkillChargeDmg extends L2Skill
 				
 				// vengeance reflected damage
 				if ((reflect & Formulas.SKILL_REFLECT_VENGEANCE) != 0)
-					caster.reduceCurrentHp(damage, target, this);
+				{
+					// Same rule as Pdam/Blow/Mdam: 100%, plus a bonus when the vengeance stat is above 100.
+					final double reflectPercent = target.calcStat(Stats.VENGEANCE_SKILL_PHYSICAL_DAMAGE, -caster.calcStat(Stats.REFLECT_RES, 0, target, this), caster, this);
+					final double reflectMultiplier = (reflectPercent > 100) ? 1 + (reflectPercent - 100) / 120 : 1;
+					caster.reduceCurrentHp(damage * reflectMultiplier, target, this);
+				}
 				
 				if (hasEffects())
 				{

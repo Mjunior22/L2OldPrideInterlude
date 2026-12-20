@@ -2852,8 +2852,8 @@ public final class Formulas
 				return SKILL_REFLECT_FAILED;
 		}
 		
-		final int range = (int) Util.calculateDistance(attacker, target, false);
-		boolean rangedPhysicalSkill = range > MELEE_ATTACK_RANGE;
+		// A physical skill is "ranged" because of its own cast range, NOT because of the distance between the two characters at the moment of the hit (melee players are often > 70 units apart, center to center, which made melee skills use the ranged stat and ignore Counterattack / Vengeance).
+		final boolean rangedPhysicalSkill = !skill.isMagic() && skill.getCastRange(attacker) > MELEE_ATTACK_RANGE;
 		
 		byte reflect = SKILL_REFLECT_FAILED;
 		

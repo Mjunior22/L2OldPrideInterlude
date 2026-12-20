@@ -5044,13 +5044,10 @@ public abstract class Creature extends WorldObject
 							getActingPlayer().getStatus().reduceHp(reflectedDamage, target, true, false, false, false, true);
 						else
 							reduceCurrentHp(reflectedDamage, target, true, false, null);
-						if (!isVisible())
-						{
-							if (target instanceof Player)
-								((Player) target).sendMessage("You reflected " + reflectedDamage + " damage to " + getName());
-							else if (target instanceof Summon)
-								((Summon) target).getOwner().sendMessage("Summon reflected " + reflectedDamage + " damage to " + getName());
-						}
+						if (target instanceof Player)
+							((Player) target).sendMessage("You reflected " + reflectedDamage + " damage to " + getName());
+						else if (target instanceof Summon)
+							((Summon) target).getOwner().sendMessage("Summon reflected " + reflectedDamage + " damage to " + getName());
 						if (this instanceof Player)
 							((Player) this).sendMessage("Target reflected to you " + reflectedDamage + " damage");
 						else if (this instanceof Summon)

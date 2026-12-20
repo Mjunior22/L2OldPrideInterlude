@@ -17,27 +17,34 @@ import net.sf.l2j.gameserver.model.actor.template.NpcTemplate;
 
 /**
  * @author Junior
- *
  */
 public class RaidRotationManager
 {
-private static final Logger _log = Logger.getLogger(RaidRotationManager.class.getName());
+	private static final Logger _log = Logger.getLogger(RaidRotationManager.class.getName());
 	
 	// ===== CONFIGURAÇÃO =====
-	private static final int[] BOSS_IDS = 
-	{ 
-		25252, 	// Phalibat ok
-		25281, 	// Anakim Nemezis ok
-		25282, 	// Death Lord Shax ok
-		25283, 	// Lilith ok
-		25286, 	// Anakim ok
-		25305, 	// Brakki ok
-		25315,	// Horus ok
-		25319, 	// Ember ok
-		25514, 	// Shyeed ok
-		40700, 	// Sailren ok
-		40703	// Tormented Beast ok
+	private static final int[] BOSS_IDS =
+	{
+		25252, // Phalibat ok
+		25281, // Anakim Nemezis ok
+		25282, // Death Lord Shax ok
+		25283, // Lilith ok
+		25286, // Anakim ok
+		25305, // Brakki ok
+		25315, // Horus ok
+		25319, // Ember ok
+		25514, // Shyeed ok
+		40700, // Sailren ok
+		40703 // Tormented Beast ok
 	};
+	
+	public static boolean isRotationBoss(int npcId)
+	{
+		for (int id : BOSS_IDS)
+			if (id == npcId)
+				return true;
+		return false;
+	}
 	
 	private static final int SPAWN_X = 57720;
 	private static final int SPAWN_Y = -92760;
@@ -67,7 +74,7 @@ private static final Logger _log = Logger.getLogger(RaidRotationManager.class.ge
 		{
 			if (!rs.next())
 				return; // o GM ainda não iniciou o sistema
-			
+				
 			currentId = rs.getInt("current_boss_id");
 			_nextBossId = rs.getInt("next_boss_id");
 			_nextSpawnTime = rs.getLong("next_spawn_time");
@@ -98,8 +105,10 @@ private static final Logger _log = Logger.getLogger(RaidRotationManager.class.ge
 		_log.info("RaidRotation: sistema restaurado.");
 	}
 	
-	/** Comando GM: liga o sistema e spawna o primeiro boss. 
-	 * @return */
+	/**
+	 * Comando GM: liga o sistema e spawna o primeiro boss.
+	 * @return
+	 */
 	public synchronized boolean startRotation()
 	{
 		if (_active)
@@ -116,8 +125,10 @@ private static final Logger _log = Logger.getLogger(RaidRotationManager.class.ge
 		return true;
 	}
 	
-	/** Comando GM: desliga o sistema, remove o boss atual e apaga o estado salvo. 
-	 * @return */
+	/**
+	 * Comando GM: desliga o sistema, remove o boss atual e apaga o estado salvo.
+	 * @return
+	 */
 	public synchronized boolean stopRotation()
 	{
 		if (!_active)
@@ -190,9 +201,11 @@ private static final Logger _log = Logger.getLogger(RaidRotationManager.class.ge
 		}, delay);
 	}
 	
-	/** Sorteia um boss da lista, evitando repetir o id informado. 
-	 * @param exclude 
-	 * @return */
+	/**
+	 * Sorteia um boss da lista, evitando repetir o id informado.
+	 * @param exclude
+	 * @return
+	 */
 	private static int pickRandomBoss(int exclude)
 	{
 		if (BOSS_IDS.length == 1)
@@ -207,8 +220,10 @@ private static final Logger _log = Logger.getLogger(RaidRotationManager.class.ge
 		return id;
 	}
 	
-	/** Chamado pelo RaidBoss.doDie. Ignora qualquer boss que não seja o da rotação. 
-	 * @param boss */
+	/**
+	 * Chamado pelo RaidBoss.doDie. Ignora qualquer boss que não seja o da rotação.
+	 * @param boss
+	 */
 	public synchronized void onBossDeath(Npc boss)
 	{
 		if (!_active || boss != _currentBoss)

@@ -8,7 +8,6 @@ import net.sf.l2j.gameserver.model.actor.Playable;
 import net.sf.l2j.gameserver.model.actor.instance.Player;
 import net.sf.l2j.gameserver.model.item.instance.ItemInstance;
 import net.sf.l2j.gameserver.network.serverpackets.MagicSkillUse;
-import net.sf.l2j.gameserver.util.Broadcast;
 
 public class LuckyBox implements IItemHandler
 {
@@ -108,68 +107,45 @@ public class LuckyBox implements IItemHandler
 			
 			if (itemId == 9710) // MASS REWARD
 			{
-				switch (Rnd.get(0, 4))
+				switch (Rnd.get(0, 2))
 				{
 					case 0:
 						if (Rnd.get(1000000) < 1000000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 3000 * vipAmount : 3000), activeChar, true);
+							activeChar.addItem("item", 6392, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
 							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
 							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
 							break;
 						}
 					case 1:
-						if (Rnd.get(1000000) < 500000)
+						if (Rnd.get(1000000) < 50000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 4500 * vipAmount : 4500), activeChar, true);
+							activeChar.addItem("item", 6392, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
 							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
 							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
-							activeChar.addItem("item", 8742, (int) (activeChar.isVip() ? 5 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 9757, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9759, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
 							break;
 						}
 					case 2:
-						if (Rnd.get(1000000) < 250000)
+						if (Rnd.get(1000000) < 10000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 4500 * vipAmount : 4500), activeChar, true);
+							activeChar.addItem("item", 6392, (int) (activeChar.isVip() ? 3 * vipAmount : 2), activeChar, true);
 							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 20 * vipAmount : 20), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
 							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8752, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							break;
-						}
-					case 3:
-						if (Rnd.get(1000000) < 10000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 6500 * vipAmount : 6500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 25 * vipAmount : 25), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 9752, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							break;
-						}
-					case 4:
-						if (Rnd.get(1000000) < 10000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 7500 * vipAmount : 7500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 25 * vipAmount : 25), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 9756, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9757, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9759, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 5011, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
 							break;
@@ -179,150 +155,80 @@ public class LuckyBox implements IItemHandler
 			
 			if (itemId == 9711) // LAST HIT REWARD
 			{
-				switch (Rnd.get(0, 9))
+				switch (Rnd.get(0, 4))
 				{
 					case 0:
 						if (Rnd.get(1000000) < 1000000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 5000 * vipAmount : 5000), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 6392, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 75 * vipAmount : 75), activeChar, true);
+							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 9795, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
 							break;
 						}
 					case 1:
-						if (Rnd.get(1000000) < 800000)
+						if (Rnd.get(1000000) < 350000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 5000 * vipAmount : 5000), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8752, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
+							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 75 * vipAmount : 75), activeChar, true);
+							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 9795, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 9774, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9740, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9741, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
 							break;
 						}
 					case 2:
-						if (Rnd.get(1000000) < 500000)
+						if (Rnd.get(1000000) < 75000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 5000 * vipAmount : 5000), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 20 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 6578, (int) (activeChar.isVip() ? 4 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
+							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 9795, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 9779, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
 							break;
 						}
 					case 3:
-						if (Rnd.get(1000000) < 400000)
+						if (Rnd.get(1000000) < 30000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 5000 * vipAmount : 5000), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 20 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 6577, (int) (activeChar.isVip() ? 3 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
+							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 9795, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 9755, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 5011, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
 							break;
 						}
 					case 4:
-						if (Rnd.get(1000000) < 350000)
+						if (Rnd.get(1000000) < 10000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 8000 * vipAmount : 8000), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 20 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 20 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
+							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
+							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 9795, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 9779, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9755, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 5011, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
-							break;
-						}
-					case 5:
-						if (Rnd.get(1000000) < 250000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 12000 * vipAmount : 12000), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 30 * vipAmount : 25), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 20 * vipAmount : 20), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 20 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 9754, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							Broadcast.announceToOnlinePlayers(activeChar.getName() + ", OMG, luck of the Heavens. You just earned a Epic Accessory Box, from the Raid Boss Chest Lv 2!");
-							break;
-						}
-					case 6:
-						if (Rnd.get(1000000) < 200000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 12000 * vipAmount : 12000), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 25 * vipAmount : 25), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 20 * vipAmount : 20), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 20 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 9751, (int) (activeChar.isVip() ? 3 * vipAmount : 1), activeChar, true);
-							activeChar.addItem("item", 9758, (int) (activeChar.isVip() ? 2 * vipAmount : 1), activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							Broadcast.announceToOnlinePlayers(activeChar.getName() + ", OMG, luck of the Heavens. You just earned a Epic Armor Box, from the Raid Boss Chest Lv 2!");
-							break;
-						}
-					case 7:
-						if (Rnd.get(1000000) < 150000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 10000 * vipAmount : 10000), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 25 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 20 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 20 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 9753, (int) (activeChar.isVip() ? 2 * vipAmount : 1), activeChar, true);
-							activeChar.addItem("item", 9756, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							Broadcast.announceToOnlinePlayers(activeChar.getName() + ", OMG, luck of the Heavens. You just earned a Epic Weapon Box, from the Raid Boss Chest Lv 2!");
-							break;
-						}
-					case 8:
-						if (Rnd.get(1000000) < 120000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 15000 * vipAmount : 15000), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 30 * vipAmount : 25), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 20 * vipAmount : 20), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 20 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 9759, (int) (activeChar.isVip() ? 2 * vipAmount : 1), activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							Broadcast.announceToOnlinePlayers(activeChar.getName() + ", OMG, luck of the Heavens. You just earned a Epic Armor Box, from the Raid Boss Chest Lv 2!");
-							break;
-						}
-					case 9:
-						if (Rnd.get(1000000) < 100000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 20000 * vipAmount : 20000), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 30 * vipAmount : 25), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 20 * vipAmount : 20), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 20 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 9757, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							Broadcast.announceToOnlinePlayers(activeChar.getName() + ", OMG, luck of the Heavens. You just earned a Epic Weapon Box, from the Raid Boss Chest Lv 2!");
 							break;
 						}
 				}
@@ -330,188 +236,80 @@ public class LuckyBox implements IItemHandler
 			
 			if (itemId == 9712) // MOST DAMAGE REWARD
 			{
-				switch (Rnd.get(0, 11))
+				switch (Rnd.get(0, 4))
 				{
 					case 0:
 						if (Rnd.get(1000000) < 1000000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 6500 * vipAmount : 6500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
+							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
+							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 9795, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
 							break;
 						}
 					case 1:
-						if (Rnd.get(1000000) < 800000)
+						if (Rnd.get(1000000) < 350000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 8500 * vipAmount : 8500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
+							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
+							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
+							activeChar.addItem("item", 9795, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
+							activeChar.addItem("item", 9774, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9740, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9741, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
 							break;
 						}
 					case 2:
-						if (Rnd.get(1000000) < 700000)
+						if (Rnd.get(1000000) < 75000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 8500 * vipAmount : 8500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 6578, 4, activeChar, true);
+							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
+							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
+							activeChar.addItem("item", 9795, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
+							activeChar.addItem("item", 9779, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
 							break;
 						}
 					case 3:
-						if (Rnd.get(1000000) < 600000)
+						if (Rnd.get(1000000) < 50000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 12500 * vipAmount : 8500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 6577, 4, activeChar, true);
+							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
+							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
+							activeChar.addItem("item", 9795, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
+							activeChar.addItem("item", 9779, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9755, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
 							break;
 						}
 					case 4:
-						if (Rnd.get(1000000) < 500000)
+						if (Rnd.get(1000000) < 30000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 12500 * vipAmount : 8500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 20 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 1571, 5, activeChar, true);
+							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
+							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
+							activeChar.addItem("item", 9795, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
+							activeChar.addItem("item", 9779, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 9755, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 5011, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
-							break;
-						}
-					case 5:
-						if (Rnd.get(1000000) < 400000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 12500 * vipAmount : 8500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 20 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 1571, 5, activeChar, true);
-							activeChar.addItem("item", 9753, 2, activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							break;
-						}
-					case 6:
-						if (Rnd.get(1000000) < 350000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 12500 * vipAmount : 8500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 20 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 15 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 1571, 5, activeChar, true);
-							activeChar.addItem("item", 9751, 4, activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							break;
-						}
-					case 7:
-						if (Rnd.get(1000000) < 300000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 15500 * vipAmount : 10500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 25 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 25 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 25 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 1571, 5, activeChar, true);
-							activeChar.addItem("item", 9754, 1, activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							break;
-						}
-					case 8:
-						if (Rnd.get(1000000) < 275000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 15500 * vipAmount : 10500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 25 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 25 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 25 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 1571, 5, activeChar, true);
-							activeChar.addItem("item", 6393, 2, activeChar, true);
-							activeChar.addItem("item", 6578, 4, activeChar, true);
-							activeChar.addItem("item", 6577, 4, activeChar, true);
-							activeChar.addItem("item", 9761, 1, activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							break;
-						}
-					case 9:
-						if (Rnd.get(1000000) < 250000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 15500 * vipAmount : 10500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 25 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 25 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 25 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 1571, 5, activeChar, true);
-							activeChar.addItem("item", 9759, 2, activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							Broadcast.announceToOnlinePlayers(activeChar.getName() + ", OMG, luck of the Heavens. You just earned a Epic Armor Box, from the Raid Boss Chest Lv 3!");
-							break;
-						}
-					case 10:
-						if (Rnd.get(1000000) < 225000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 15500 * vipAmount : 10500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 25 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 25 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 25 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 1571, 5, activeChar, true);
-							activeChar.addItem("item", 9757, 1, activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							Broadcast.announceToOnlinePlayers(activeChar.getName() + ", OMG, luck of the Heavens. You just earned a Epic Weapon Box, from the Raid Boss Chest Lv 3!");
-							break;
-						}
-					case 11:
-						if (Rnd.get(1000000) < 150000)
-						{
-							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
-							activeChar.addItem("item", 3496, (int) (activeChar.isVip() ? 15500 * vipAmount : 10500), activeChar, true);
-							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 25 * vipAmount : 15), activeChar, true);
-							activeChar.addItem("item", 6320, (int) (activeChar.isVip() ? 25 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 25 * vipAmount : 10), activeChar, true);
-							activeChar.addItem("item", 8762, (int) (activeChar.isVip() ? 5 * vipAmount : 3), activeChar, true);
-							activeChar.addItem("item", 1571, 5, activeChar, true);
-							activeChar.addItem("item", 6393, 1, activeChar, true);
-							activeChar.addItem("item", 6578, 6, activeChar, true);
-							activeChar.addItem("item", 6577, 5, activeChar, true);
-							activeChar.addItem("item", 9760, 1, activeChar, true);
-							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
-							activeChar.broadcastPacket(MSU);
-							Broadcast.announceToOnlinePlayers(activeChar.getName() + ", OMG, luck of the Heavens. You just earned a Relic Jewel Box, from the Raid Boss Chest Lv 3!");
 							break;
 						}
 				}

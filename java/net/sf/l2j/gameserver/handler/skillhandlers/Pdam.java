@@ -191,8 +191,12 @@ public class Pdam implements ISkillHandler
 					if (activeChar instanceof Player)
 						activeChar.sendPacket(SystemMessage.getSystemMessage(SystemMessageId.S1_PERFORMING_COUNTERATTACK).addCharName(target));
 
-					double vegdamage = (700 * target.getPAtk(activeChar) / activeChar.getPDef(target));
-					activeChar.reduceCurrentHp(vegdamage, target, skill);
+					// Reflects 100% of the damage dealt (more if the vengeance stat is above 100, same rule as Mdam).
+					double reflectPercent = target.calcStat(Stats.VENGEANCE_SKILL_PHYSICAL_DAMAGE, -activeChar.calcStat(Stats.REFLECT_RES, 0, target, skill), activeChar, skill);
+					double reflectMultiplier = 1;
+					if (reflectPercent > 100)
+						reflectMultiplier += (reflectPercent - 100) / 120;
+					activeChar.reduceCurrentHp(damage * reflectMultiplier, target, skill);
 				}
 			}
 			else

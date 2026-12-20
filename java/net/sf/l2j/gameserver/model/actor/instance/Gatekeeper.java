@@ -2,6 +2,7 @@ package net.sf.l2j.gameserver.model.actor.instance;
 
 import java.util.Calendar;
 import java.util.StringTokenizer;
+import java.util.concurrent.ScheduledFuture;
 
 import net.sf.l2j.commons.concurrent.ThreadPool;
 
@@ -22,6 +23,8 @@ import net.sf.l2j.gameserver.network.serverpackets.NpcHtmlMessage;
 import net.sf.l2j.gameserver.network.serverpackets.SetupGauge;
 import net.sf.l2j.gameserver.network.serverpackets.SetupGauge.GaugeColor;
 import net.sf.l2j.gameserver.network.serverpackets.SystemMessage;
+
+import custom.teleportcancel.TeleportCancelManager;
 import net.sf.l2j.gameserver.taskmanager.GameTimeTaskManager;
 
 /**
@@ -238,7 +241,9 @@ public final class Gatekeeper extends Folk
 				else
 					ef = new EscapeFinalizer(player, val);
 				// Continue execution later
-				player.setSkillCast(ThreadPool.schedule(ef, unstuckTimer));
+				final ScheduledFuture<?> task = ThreadPool.schedule(ef, unstuckTimer);
+				player.setSkillCast(task);
+				TeleportCancelManager.register(player, task); // ESC cancels it
 			}
 			else
 			{
@@ -339,6 +344,8 @@ public final class Gatekeeper extends Folk
 		@Override
 		public void run()
 		{
+			TeleportCancelManager.clear(_player);
+			
 			if (_player.isAlikeDead())
 				return;
 			

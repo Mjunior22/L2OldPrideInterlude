@@ -1,5 +1,6 @@
 package net.sf.l2j.gameserver.network.clientpackets;
 
+import custom.teleportcancel.TeleportCancelManager;
 import net.sf.l2j.gameserver.model.actor.Summon;
 import net.sf.l2j.gameserver.model.actor.ai.CtrlIntention;
 import net.sf.l2j.gameserver.model.actor.instance.Player;
@@ -24,6 +25,10 @@ public final class RequestTargetCanceld extends L2GameClientPacket
 	{
 		final Player activeChar = getClient().getActiveChar();
 		if (activeChar == null)
+			return;
+
+		// ESC cancels a pending Gem / Gatekeeper teleport.
+		if (_unselect == 0 && TeleportCancelManager.cancel(activeChar))
 			return;
 
 		if (activeChar != null)
