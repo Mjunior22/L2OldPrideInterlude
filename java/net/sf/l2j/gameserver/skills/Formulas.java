@@ -1258,6 +1258,7 @@ public final class Formulas
 			{
 				damage *= attacker.getActingPlayer().calcStat(Stats.PVP_MAGICAL_DMG, 0.9, null, null);
 				damage *= target.getActingPlayer().calcStat(Stats.PVP_MAGICAL_VUL, 1, attacker, null);
+				damage *= Config.MAGIC_PVP_DAMAGE_MULTIPLIER;
 			}
 			else
 			{

@@ -816,6 +816,8 @@ public final class Config
 	public static List<int[]> CASTLE_REWARD_BASE = new ArrayList<>();
 	public static final Map<Integer, List<int[]>> CASTLE_REWARD_BY_CASTLE = new HashMap<>();
 	
+	public static double MAGIC_PVP_DAMAGE_MULTIPLIER = 1.1;
+	
 	public static boolean RAID_RANDOM_RESPAWN_ENABLE;
 	public static int[] RAID_RANDOM_RESPAWN_HOURS =
 	{
@@ -2534,6 +2536,9 @@ public final class Config
 			}
 			return list;
 		};
+		
+		MAGIC_PVP_DAMAGE_MULTIPLIER = Double.parseDouble(l2jmega.getProperty("MagicPvpDamageMultiplier", "1.1"));
+		
 		CASTLE_REWARD_ENABLE = Boolean.parseBoolean(l2jmega.getProperty("CastleRewardEnable", "false"));
 		CASTLE_REWARD_INTERVAL_HOURS = Integer.parseInt(l2jmega.getProperty("CastleRewardIntervalHours", "24"));
 		CASTLE_REWARD_BASE = parseRewards.apply(l2jmega.getProperty("CastleRewardBase", ""));
