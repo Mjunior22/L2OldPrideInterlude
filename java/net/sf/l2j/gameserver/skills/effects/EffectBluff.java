@@ -19,13 +19,13 @@ public class EffectBluff extends L2Effect
 	{
 		super(env, template, ignoreBoost);
 	}
-
+	
 	@Override
 	public L2EffectType getEffectType()
 	{
 		return L2EffectType.BLUFF;
 	}
- 
+	
 	@Override
 	public boolean onStart()
 	{
@@ -43,22 +43,29 @@ public class EffectBluff extends L2Effect
 		}
 		
 		// ===== NOVO SISTEMA DE PROTEÇÃO PVP =====
-        if (getEffected() instanceof Player && getEffector() instanceof Player)
-        {
-            Player target = (Player) getEffected();
-            Player attacker = (Player) getEffector();
-            
-            // Verifica se pode aplicar o efeito
-            if (!PvpProtectionManager.getInstance().canApplyEffect(target, attacker, PvpProtectionManager.EffectType.STUN))
-                return false; // Não aplica o efeito
-            
-            // Registra que o efeito foi aplicado
-            PvpProtectionManager.getInstance().registerEffect(target, PvpProtectionManager.EffectType.STUN);
-        }
-        // ===== FIM DO NOVO SISTEMA =====
+		if (getEffected() instanceof Player && getEffector() instanceof Player)
+		{
+			Player target = (Player) getEffected();
+			Player attacker = (Player) getEffector();
+			
+			// Verifica se pode aplicar o efeito
+			if (!PvpProtectionManager.getInstance().canApplyEffect(target, attacker, PvpProtectionManager.EffectType.STUN))
+				return false; // Não aplica o efeito
+		}
+		// ===== FIM DO NOVO SISTEMA =====
+		
+		// 10 seconds debuff protection (can cancel the effect). Must be checked before anything is applied.
+		if (!super.onStart())
+			return false;
+		
+		// Registra que o efeito foi aplicado (only now that it really is)
+		if (getEffected() instanceof Player && getEffector() instanceof Player)
+			PvpProtectionManager.getInstance().registerEffect((Player) getEffected(), PvpProtectionManager.EffectType.STUN);
+		
+		getEffected().setIsBluffed(true);
 		
 		if (getEffected() instanceof Player)
-			getEffected().getActingPlayer().setIsSelectingTarget(10); 
+			getEffected().getActingPlayer().setIsSelectingTarget(10);
 		
 		if (getEffected() instanceof Playable)
 			getEffected().setTarget(null);
@@ -66,13 +73,19 @@ public class EffectBluff extends L2Effect
 		getEffected().abortAttack();
 		getEffected().getAI().setIntention(CtrlIntention.ACTIVE);
 		getEffected().abortCast();
-		super.onStart();
 		getEffected().broadcastPacket(new StartRotation(getEffected().getObjectId(), getEffected().getHeading(), 1, 65535));
 		getEffected().broadcastPacket(new StopRotation(getEffected().getObjectId(), getEffector().getHeading(), 65535));
 		getEffected().setHeading(getEffector().getHeading());
 		return true;
 	}
-
+	
+	@Override
+	public void onExit()
+	{
+		getEffected().setIsBluffed(false);
+		super.onExit();
+	}
+	
 	@Override
 	public boolean onActionTime()
 	{

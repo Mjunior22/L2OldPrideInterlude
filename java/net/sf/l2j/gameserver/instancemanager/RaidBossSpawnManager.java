@@ -233,6 +233,13 @@ public class RaidBossSpawnManager
 		{
 			long spawnTime = respawnTime - Calendar.getInstance().getTimeInMillis();
 			_schedules.put(bossId, ThreadPool.schedule(new spawnSchedule(bossId), spawnTime));
+			
+			// Dead boss loaded from the database: keep its respawn time (used by the community board and updateDb).
+			final StatsSet info = new StatsSet();
+			info.set("currentHP", currentHP);
+			info.set("currentMP", currentMP);
+			info.set("respawnTime", respawnTime);
+			_storedInfo.put(bossId, info);
 		}
 		
 		_spawns.put(bossId, spawnDat);

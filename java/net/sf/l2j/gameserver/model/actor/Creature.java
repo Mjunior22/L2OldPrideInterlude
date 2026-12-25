@@ -2553,6 +2553,18 @@ public abstract class Creature extends WorldObject
 		return false;
 	}
 	
+	private boolean _isBluffed = false;
+	
+	public final boolean isBluffed()
+	{
+		return _isBluffed;
+	}
+	
+	public final void setIsBluffed(boolean value)
+	{
+		_isBluffed = value;
+	}
+	
 	public final L2Skill getLastSimultaneousSkillCast()
 	{
 		return _lastSimultaneousSkillCast;
@@ -2705,7 +2717,7 @@ public abstract class Creature extends WorldObject
 	 */
 	public boolean isOutOfControl()
 	{
-		return isConfused() || isAfraid() || isParalyzed() || isStunned() || isSleeping();
+		return isConfused() || isAfraid() || isBluffed() || isParalyzed() || isStunned() || isSleeping();
 	}
 	
 	public final boolean isOverloaded()
@@ -6718,6 +6730,7 @@ public abstract class Creature extends WorldObject
 	// Property - Public
 	public final double calcStat(Stats stat, double init, Creature target, L2Skill skill)
 	{
+		
 		if (stat == Stats.EXPSP_RATE)
 		{
 			if (getLevel() >= 80)
@@ -6726,21 +6739,26 @@ public abstract class Creature extends WorldObject
 				
 				float expPenalty = 111 - lvlDiff * 10;
 				
-				if (getLevel() >= 87)
-					expPenalty /= 5;
-				else if (getLevel() >= 86)
-					expPenalty /= 3;
-				else if (getLevel() >= 85)
-					expPenalty /= 2;
+				if (getLevel() >= 90)
+					expPenalty *= 0.40;
+				else if (getLevel() == 89)
+					expPenalty *= 0.50;
+				else if (getLevel() == 88)
+					expPenalty *= 0.60;
+				else if (getLevel() == 87)
+					expPenalty *= 0.70;
+				else if (getLevel() == 86)
+					expPenalty *= 0.80;
+				else if (getLevel() == 85)
+					expPenalty *= 0.90;
 				
 				if (expPenalty < 0.0001)
-					expPenalty = (float) 0.0001;
+					expPenalty = 0.0001f;
 				
 				return (getStat().calcStat(stat, init, target, skill) * expPenalty * 1.5) / Config.RATE_XP;
 			}
 			
-			float expPenalty = 1;
-			return getStat().calcStat(stat, init, target, skill) * expPenalty;
+			return getStat().calcStat(stat, init, target, skill);
 		}
 		
 		if (stat == Stats.PVP_MAGICAL_DMG || stat == Stats.PVP_PHYS_SKILL_DMG || stat == Stats.PVP_PHYSICAL_DMG || stat == Stats.PVM_DAMAGE)
@@ -7391,21 +7409,20 @@ public abstract class Creature extends WorldObject
 	}
 	
 	/**
-		 * @param attacker 
-	 * @param target 
+	 * @param attacker
+	 * @param target
 	 * @return true if both are different players taking part in a running KTB event (pets and summons count for their owner).
-		 */
-		public static boolean isKtbFriendlyFire(Creature attacker, Creature target)
-		{
-			if (attacker == null || target == null || !KTBEvent.isStarted())
-				return false;
-			
-			final Player attackerPlayer = attacker.getActingPlayer();
-			final Player targetPlayer = target.getActingPlayer();
-			
-			return attackerPlayer != null && targetPlayer != null && attackerPlayer != targetPlayer && attackerPlayer._inEventKTB && targetPlayer._inEventKTB;
-		}
+	 */
+	public static boolean isKtbFriendlyFire(Creature attacker, Creature target)
+	{
+		if (attacker == null || target == null || !KTBEvent.isStarted())
+			return false;
 		
+		final Player attackerPlayer = attacker.getActingPlayer();
+		final Player targetPlayer = target.getActingPlayer();
+		
+		return attackerPlayer != null && targetPlayer != null && attackerPlayer != targetPlayer && attackerPlayer._inEventKTB && targetPlayer._inEventKTB;
+	}
 	
 	final public boolean CanAttackDueToInEvent(Creature target)
 	{

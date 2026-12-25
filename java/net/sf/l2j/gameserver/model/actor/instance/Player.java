@@ -1186,11 +1186,13 @@ public class Player extends Playable
 	}
 	
 	/**
- 	 */
+	 */
 	private static final String ACC_DISPLAY_MEMO = "accDisplay";
 	
-	/** 0 = show all, 1 = hide hair accessory, 2 = hide face accessory, 3 = hide both. 
-	 * @return */
+	/**
+	 * 0 = show all, 1 = hide hair accessory, 2 = hide face accessory, 3 = hide both.
+	 * @return
+	 */
 	public int getAccDisplay()
 	{
 		return getMemos().getInteger(ACC_DISPLAY_MEMO, 0);
@@ -3457,10 +3459,28 @@ public class Player extends Playable
 			broadcastCharInfo();
 	}
 	
+	/**
+	 * @param viewer : The player that would receive packets about this player.
+	 * @return true if this player is hidden (Hide, Veil, GM invisible) and the viewer can't see it. GMs and party members still see it.
+	 */
+	public boolean isHiddenFrom(Player viewer)
+	{
+		if (viewer == null || viewer == this || !getAppearance().getInvisible())
+			return false;
+		
+		if (viewer.isGM())
+			return false;
+		
+		return !(isInParty() && getParty().containsPlayer(viewer));
+	}
+	
 	public final void broadcastCharInfo()
 	{
 		for (Player player : getKnownType(Player.class))
 		{
+			if (isHiddenFrom(player))
+				continue;
+			
 			player.sendPacket(new CharInfo(this));
 			
 			final int relation = getRelation(player);
@@ -11221,6 +11241,9 @@ public class Player extends Playable
 	@Override
 	public void sendInfo(Player activeChar)
 	{
+		if (isHiddenFrom(activeChar))
+			return;
+		
 		if (isInBoat())
 			getPosition().set(getBoat().getPosition());
 		

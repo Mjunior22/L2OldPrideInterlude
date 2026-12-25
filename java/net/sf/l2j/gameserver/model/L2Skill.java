@@ -1457,12 +1457,14 @@ public abstract class L2Skill implements IChanceSkillTrigger
 		
 		if ((getCondition() & L2Skill.COND_BEHIND) != 0)
 		{
-			if (!activeChar.isBehind((Creature) target))
+			if (!(target instanceof Creature) || !activeChar.isBehind((Creature) target))
 				return false;
 		}
 		
 		final Env env = new Env();
+		
 		env.setCharacter(activeChar);
+		
 		if (target instanceof Creature)
 			env.setTarget((Creature) target);
 		
@@ -3712,8 +3714,8 @@ public abstract class L2Skill implements IChanceSkillTrigger
 	 * @param activeChar : the caster, never added.
 	 * @param center : the center of the area.
 	 * @param mainTarget : the main target, already handled by the caller.
-	 * @param targetList 
-	 * @param radius 
+	 * @param targetList
+	 * @param radius
 	 * @param size : maximum size of targetList.
 	 * @param playersOnly : if true, a playable caster does not hit monsters.
 	 * @param filter : extra condition, such as the direction relative to the caster.

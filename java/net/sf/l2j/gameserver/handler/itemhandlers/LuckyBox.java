@@ -51,6 +51,7 @@ public class LuckyBox implements IItemHandler
 					activeChar.addItem("item", 6321, 7, activeChar, true);
 					activeChar.addItem("item", 9706, 6, activeChar, true);
 					activeChar.addItem("item", 9780, 3, activeChar, true);
+					activeChar.addItem("item", 1571, 1, activeChar, true);
 				}
 				else
 				{
@@ -58,6 +59,7 @@ public class LuckyBox implements IItemHandler
 					activeChar.addItem("item", 6321, 5, activeChar, true);
 					activeChar.addItem("item", 9706, 3, activeChar, true);
 					activeChar.addItem("item", 9780, 3, activeChar, true);
+					activeChar.addItem("item", 1571, 1, activeChar, true);
 				}
 				MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 				activeChar.broadcastPacket(MSU);
@@ -117,6 +119,7 @@ public class LuckyBox implements IItemHandler
 							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
 							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 3 * vipAmount : 2), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
 							activeChar.broadcastPacket(MSU);
 							break;
@@ -129,6 +132,7 @@ public class LuckyBox implements IItemHandler
 							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
 							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
 							activeChar.addItem("item", 9757, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							activeChar.addItem("item", 9759, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							MagicSkillUse MSU = new MagicSkillUse(activeChar, activeChar, 2024, 1, 1, 0);
@@ -136,13 +140,14 @@ public class LuckyBox implements IItemHandler
 							break;
 						}
 					case 2:
-						if (Rnd.get(1000000) < 5000)
+						if (Rnd.get(1000000) < 20000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
 							activeChar.addItem("item", 6392, (int) (activeChar.isVip() ? 3 * vipAmount : 2), activeChar, true);
 							activeChar.addItem("item", 6321, (int) (activeChar.isVip() ? 20 * vipAmount : 20), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
 							activeChar.addItem("item", 3487, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
 							activeChar.addItem("item", 9757, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							activeChar.addItem("item", 9759, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							activeChar.addItem("item", 5011, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
@@ -162,6 +167,7 @@ public class LuckyBox implements IItemHandler
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
 							activeChar.addItem("item", 6392, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 3 * vipAmount : 3), activeChar, true);
 							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 75 * vipAmount : 75), activeChar, true);
 							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
@@ -175,6 +181,7 @@ public class LuckyBox implements IItemHandler
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
 							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 3 * vipAmount : 3), activeChar, true);
 							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 75 * vipAmount : 75), activeChar, true);
 							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
@@ -187,10 +194,11 @@ public class LuckyBox implements IItemHandler
 							break;
 						}
 					case 2:
-						if (Rnd.get(1000000) < 25000)
+						if (Rnd.get(1000000) < 120000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
 							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
 							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
 							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
@@ -201,10 +209,11 @@ public class LuckyBox implements IItemHandler
 							break;
 						}
 					case 3:
-						if (Rnd.get(1000000) < 20000)
+						if (Rnd.get(1000000) < 75000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
 							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
 							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
 							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
@@ -216,10 +225,11 @@ public class LuckyBox implements IItemHandler
 							break;
 						}
 					case 4:
-						if (Rnd.get(1000000) < 10000)
+						if (Rnd.get(1000000) < 50000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
 							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
 							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
 							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
@@ -243,6 +253,7 @@ public class LuckyBox implements IItemHandler
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
 							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
 							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
 							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 10 * vipAmount : 10), activeChar, true);
@@ -256,6 +267,7 @@ public class LuckyBox implements IItemHandler
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
 							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
 							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 1 * vipAmount : 1), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
 							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
@@ -268,10 +280,11 @@ public class LuckyBox implements IItemHandler
 							break;
 						}
 					case 2:
-						if (Rnd.get(1000000) < 50000)
+						if (Rnd.get(1000000) < 120000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
 							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
 							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
 							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
@@ -282,10 +295,11 @@ public class LuckyBox implements IItemHandler
 							break;
 						}
 					case 3:
-						if (Rnd.get(1000000) < 35000)
+						if (Rnd.get(1000000) < 100000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
 							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
 							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
 							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
@@ -297,10 +311,11 @@ public class LuckyBox implements IItemHandler
 							break;
 						}
 					case 4:
-						if (Rnd.get(1000000) < 30000)
+						if (Rnd.get(1000000) < 75000)
 						{
 							playable.destroyItem("Consume", item.getObjectId(), 1, null, true);
 							activeChar.addItem("item", 6393, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
+							activeChar.addItem("item", 1571, (int) (activeChar.isVip() ? 5 * vipAmount : 5), activeChar, true);
 							activeChar.addItem("item", 9771, (int) (activeChar.isVip() ? 2 * vipAmount : 2), activeChar, true);
 							activeChar.addItem("item", 9707, (int) (activeChar.isVip() ? 50 * vipAmount : 50), activeChar, true);
 							activeChar.addItem("item", 9794, (int) (activeChar.isVip() ? 15 * vipAmount : 15), activeChar, true);
